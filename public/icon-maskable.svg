@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- ホーム画面用（丸く切り抜かれても欠けないよう、絵柄を縮めて真ん中へ） -->
-  <rect width="64" height="64" fill="#FFFFFF"/>
-  <g transform="translate(32 32) scale(0.85) translate(-32 -32.25)"><path d="M32 15 L48 24 L16 24 Z" fill="#D9730D" stroke="#D9730D" stroke-width="2" stroke-linejoin="round"/><rect x="19" y="28" width="4.5" height="15" rx="1" fill="#9F6B53"/><rect x="29.75" y="28" width="4.5" height="15" rx="1" fill="#9F6B53"/><rect x="40.5" y="28" width="4.5" height="15" rx="1" fill="#9F6B53"/><rect x="15" y="46" width="34" height="3.5" rx="1.2" fill="#C29343"/></g>
+  <rect width="64" height="64" fill="#C29343"/>
+  <g transform="translate(32 32) scale(0.8) translate(-32 -33.75)"><rect x="13" y="19" width="10" height="28" rx="2" fill="#FFFFFF"/><rect x="25" y="14" width="11" height="33" rx="2" fill="#FFFFFF"/><g transform="rotate(-14 46 47)"><rect x="40.5" y="19" width="10" height="28" rx="2" fill="#FFFFFF"/></g><rect x="13" y="24" width="10" height="3" fill="#4F9768"/><rect x="13" y="39" width="10" height="3" fill="#4F9768"/><path d="M30.5 14 h4 v9 l-2 -1.8 l-2 1.8z" fill="#D9730D"/><rect x="10" y="49" width="44" height="4.5" rx="2" fill="#FFFFFF"/></g>
 </svg>
