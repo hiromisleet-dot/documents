@@ -1,7 +1,7 @@
 // アプリとして入れるための小さな仕組み（オフライン時に画面の枠だけ出す）
-// Notion のデータ（/api/）と会社の設定（/config.js）は毎回取りに行き、ためない
-const CACHE = "gijutsu-v1";
-const SHELL = ["/", "/favicon.svg", "/icon-192.png", "/manifest.webmanifest"];
+// Notion のデータ（/api/）と会社の設定（/config.js・アプリ名）は毎回取りに行き、ためない
+const CACHE = "gijutsu-v2";
+const SHELL = ["/", "/favicon.svg", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -12,7 +12,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname === "/config.js") return;
+  if (url.pathname.startsWith("/api/") || url.pathname === "/config.js" || url.pathname === "/manifest.webmanifest") return;
   // 画面はいつも最新を取りに行き、つながらないときだけためた画面を出す
   if (e.request.mode === "navigate") {
     e.respondWith(fetch(e.request).then((r) => {

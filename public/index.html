@@ -283,6 +283,8 @@
   const yen = (n) => n == null ? "" : "¥" + Number(n).toLocaleString("ja-JP");
   const safeUrl = (u) => /^(https?:\/\/|blob:)/i.test(u || "") ? u : "";
   document.title = `${cfg.TITLE || "技術資料"}｜${cfg.COMPANY || ""}`;
+  // iPhone のホーム画面に入れたときの名前も APP_TITLE に合わせる
+  { const m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.setAttribute("content", cfg.TITLE || "技術資料"); }
 
   let data = null;
   let searchQ = "";
