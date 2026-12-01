@@ -112,6 +112,7 @@
   .frow .chev{color:var(--sub);flex:none;display:grid}
   .frow .chev svg{width:18px;height:18px}
   /* 資料 */
+  .gsec + .flist{margin-top:10px}
   .section{margin:26px 0 10px;font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.06em}
   .list{display:flex;flex-direction:column;gap:10px}
   .item{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
@@ -356,6 +357,8 @@
      ["【ダミー】テスト電気","鈴木 一郎","八尾市","電気工事全般",["pa2"],"グレー"]]
       .forEach(([n,pe,a,no,fs,mk],i) => items.push({ id:"c"+i, type:"partner", name:n, folderIds:fs, order:i, person:pe, address:a, note:no, mark:mk, phone: i === 0 ? "06-0000-0000" : "", email: i === 0 ? "sample@example.com" : "" }));
     const makers = ["ニッタン","パナソニック","ホーチキ","能美"].map((n, i) => ({ id:"m" + i, name:n, order:(i + 1) * 1000 }));
+    const G = { v:"現場・技術", p:"現場・技術", pr:"現場・技術", tp:"書類・手続き", pa:"取引先" };
+    folders.forEach(x => { if (G[x.id]) x.group = G[x.id]; });
     return { updatedAt:new Date().toISOString(), folders, items, makers, partnerEnabled:true };
   })();
 
@@ -481,8 +484,8 @@
     $app.innerHTML = `
       ${DEMO ? '<div class="demo">デモ版：見本データで表示しています。本番は社内パスコードで開きます</div>' : ""}
       <header><div class="bar">
-        <div class="brand" data-home><span class="blogo">${LOGO}</span><span class="btxt">${esc(cfg.TITLE || "技術資料")}<small>${esc(cfg.COMPANY || "")}</small></span></div>
-        <form class="search" data-search><input type="search" id="q" name="q" placeholder="資料を検索（例：ニッタン、ねじ）" value="${q}" aria-label="検索"></form>
+        <div class="brand" data-home><span class="blogo">${LOGO}</span><span class="btxt">${esc(cfg.TITLE || "技術資料")}${cfg.COMPANY && !(cfg.TITLE || "").includes(cfg.COMPANY) ? `<small>${esc(cfg.COMPANY)}</small>` : ""}</span></div>
+        <form class="search" data-search><input type="search" id="q" name="q" placeholder="検索（例：ニッタン、見積書、枚方）" value="${q}" aria-label="検索"></form>
         <button class="iconbtn" data-reload title="最新の内容に更新" aria-label="更新">${ICON.reload}</button>
       </div></header>
       <div class="layout"><aside class="side" data-side aria-label="フォルダ"></aside><main class="wrap">${inner}</main></div>`;
@@ -518,8 +521,9 @@
     return it ? { folder:(it.folderIds || [])[0] || null, item:id } : { folder:null, item:null };
   }
   const itemIcon = (it) => it.type === "partner" ? ICON.people : it.type === "video" ? ICON.video : it.type === "price" ? ICON.tag : ICON.doc;
-  function treeRows(parentId, depth, cur){
-    return children(parentId).map(f => {
+  function treeRows(parentId, depth, cur){ return treeRowsFor(children(parentId), depth, cur); }
+  function treeRowsFor(list, depth, cur){
+    return list.map(f => {
       const kids = children(f.id).length + itemsIn(f.id).length;
       const open = openSet.has(f.id);
       const isCur = cur.folder === f.id && !cur.item;
@@ -550,8 +554,8 @@
     el.innerHTML = `<div class="tree">
         <div class="trow${cur.top ? " cur" : ""}"><span class="tog"></span><a class="tlink" href="#top"><span class="ti it">${ICON.home}</span><span class="tn">トップ</span></a></div>
       </div>
-      <div class="slabel">フォルダ</div>
-      <div class="tree">${treeRows(null, 0, cur)}</div>`;
+      ${topGroups().map(g => `<div class="slabel">${esc(g.name || (topGroups().length > 1 ? "その他" : "フォルダ"))}</div>
+      <div class="tree">${treeRowsFor(g.list, 0, cur)}</div>`).join("")}`;
     el.scrollTop = top;
     el.querySelectorAll("[data-tog]").forEach(b => b.onclick = () => {
       const id = b.dataset.tog;
@@ -576,6 +580,14 @@
     return location.hash === "#search" ? searchQ : "";
   }
 
+  // いちばん上のフォルダを「グループ」ごとに分ける。グループの並びは、中のフォルダの表示順がいちばん小さい順
+  function topGroups(){
+    const tops = children(null), map = new Map();
+    tops.forEach(f => { const g = f.group || ""; if (!map.has(g)) map.set(g, []); map.get(g).push(f); });
+    const groups = [...map.entries()].map(([name, list]) => ({ name, list, order: Math.min(...list.map(f => f.order ?? 1e9)) }));
+    groups.sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1) || a.order - b.order);
+    return groups.some(g => g.name) ? groups : [{ name:"", list: tops }];
+  }
   function folderCards(list){
     if (!list.length) return "";
     // フォルダは縦のリストで並べる（1行＝1フォルダ、右端の矢印で次へ）
@@ -682,8 +694,10 @@
          <h1><span class="h-ic">${iconHtml(f.icon, f.name)}</span>${esc(f.name)}</h1>
          ${f.description ? `<p class="desc">${esc(f.description)}</p>` : ""}
          <div data-body></div>`
-      : `<p class="desc" style="margin-top:22px">見たい資料のカテゴリを選んでください。</p>`;
-    const body = folderCards(subs) + itemsHtml(its);
+      : `<p class="desc" style="margin-top:22px">見たい項目を選んでください。</p>`;
+    const body = (f ? folderCards(subs)
+      : topGroups().map(g => (g.name ? `<div class="section gsec">${esc(g.name)}</div>` : (topGroups().length > 1 ? '<div class="section gsec">その他</div>' : "")) + folderCards(g.list)).join(""))
+      + itemsHtml(its);
     shell(head + (body || `<div class="empty">このフォルダにはまだ何も入っていません。</div>`)
       + `<div class="editbar" style="gap:8px;flex-wrap:wrap">${f ? `<button class="minibtn" data-move>${ICON.moveto}このフォルダを移す</button>` : ""}<button class="minibtn" data-new>${ICON.plus}${f ? "このフォルダに追加する" : "フォルダを追加する"}</button></div>`
       + `<div class="notice">最終読み込み：${new Date(data.updatedAt).toLocaleString("ja-JP")}</div>`);

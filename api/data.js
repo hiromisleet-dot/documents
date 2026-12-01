@@ -170,6 +170,7 @@ async function loadAll() {
         parentId: rel(p["親フォルダ"])[0] || null,
         order: num(p["表示順"]),
         description: text(p["説明"]),
+        group: sel(p["グループ"]),
         icon: icon(pg),
       };
     }),
