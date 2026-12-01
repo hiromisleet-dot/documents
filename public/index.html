@@ -263,6 +263,34 @@
   .loading{padding:60px 0;text-align:center;color:var(--sub)}
   .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.8);display:grid;place-items:center;z-index:20;padding:16px}
   .lightbox img{max-width:100%;max-height:90vh;border-radius:8px}
+
+  /* PCの左サイドバー（フォルダのツリー）。スマホでは出さない */
+  .side{display:none}
+  @media (min-width:1024px){
+    .bar{max-width:none}
+    .layout{display:grid;grid-template-columns:288px minmax(0,1fr);align-items:start}
+    .side{display:block;position:sticky;top:calc(var(--hh,63px) + env(safe-area-inset-top,0px));
+      height:calc(100dvh - var(--hh,63px) - env(safe-area-inset-top,0px));overflow-y:auto;
+      padding:10px 10px 40px;border-right:1px solid var(--line)}
+    .layout > main.wrap{width:100%;padding-left:32px;padding-right:32px}
+  }
+  .side .slabel{font-size:12px;color:var(--sub);font-weight:700;letter-spacing:.06em;margin:16px 8px 6px}
+  .tree{display:flex;flex-direction:column;gap:2px}
+  .trow{display:flex;align-items:center;gap:2px;padding-left:calc(var(--d,0) * 16px);border-radius:8px}
+  .trow:hover{background:var(--panel)}
+  .trow.cur{background:var(--folder-soft)}
+  .trow.cur .tn{font-weight:700}
+  .tog{width:26px;height:34px;flex:none;display:grid;place-items:center;border:none;background:none;color:var(--sub);
+    cursor:pointer;border-radius:6px;padding:0}
+  .tog:hover{color:var(--ink)}
+  .tog svg{width:14px;height:14px}
+  .tlink{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 8px 4px 2px;
+    text-decoration:none;color:var(--ink);font-size:14px}
+  .tlink:focus-visible,.tog:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .ti{width:20px;height:20px;flex:none;display:grid;place-items:center;color:var(--folder)}
+  .ti svg,.ti img{width:18px;height:18px}
+  .ti.it{color:var(--sub)}
+  .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -389,6 +417,8 @@
     play:   SVG('<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>'),
     file:   SVG('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'),
     back:   SVG('<path d="M15 5l-7 7 7 7"/>'),
+    down:   SVG('<path d="M5 9l7 7 7-7"/>'),
+    home:   SVG('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>'),
     reload: SVG('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
   };
   const MAKERS = ["ニッタン","パナソニック","ホーチキ","能美"];
@@ -425,6 +455,8 @@
 
   // ---------- 描画 ----------
   function shell(inner){
+    const oldSide = $app.querySelector("[data-side]");
+    sideScroll = oldSide ? oldSide.scrollTop : sideScroll;
     const q = esc(currentQuery());
     $app.innerHTML = `
       ${DEMO ? '<div class="demo">デモ版：見本データで表示しています。本番は社内パスコードで開きます</div>' : ""}
@@ -433,7 +465,8 @@
         <form class="search" data-search><input type="search" id="q" name="q" placeholder="資料を検索（例：ニッタン、ねじ）" value="${q}" aria-label="検索"></form>
         <button class="iconbtn" data-reload title="最新の内容に更新" aria-label="更新">${ICON.reload}</button>
       </div></header>
-      <main class="wrap">${inner}</main>`;
+      <div class="layout"><aside class="side" data-side aria-label="フォルダ"></aside><main class="wrap">${inner}</main></div>`;
+    renderSide();
     $app.querySelector("[data-home]").onclick = () => go(null);
     $app.querySelector("[data-search]").onsubmit = (e) => {
       e.preventDefault();
@@ -450,6 +483,68 @@
     };
     bindZoom($app);
   }
+  // ---------- PCの左サイドバー ----------
+  const wide = window.matchMedia("(min-width:1024px)");
+  let sideScroll = 0;
+  const openSet = new Set((() => { try { return JSON.parse(store.get("gs_tree") || "[]"); } catch(e){ return []; } })());
+  const saveOpen = () => store.set("gs_tree", JSON.stringify([...openSet]));
+  // いま開いている画面が、どのフォルダ・資料のものか
+  function currentTarget(){
+    const m = location.hash.match(/^#([fienm])-([\w-]+)$/);
+    if (!m || !data) return { folder:null, item:null, top: !location.hash || location.hash === "#top" };
+    const id = m[2];
+    if (folderMap()[id]) return { folder:id, item:null };
+    const it = data.items.find(x => x.id === id);
+    return it ? { folder:(it.folderIds || [])[0] || null, item:id } : { folder:null, item:null };
+  }
+  const itemIcon = (it) => it.type === "video" ? ICON.video : it.type === "price" ? ICON.tag : ICON.doc;
+  function treeRows(parentId, depth, cur){
+    return children(parentId).map(f => {
+      const kids = children(f.id).length + itemsIn(f.id).length;
+      const open = openSet.has(f.id);
+      const isCur = cur.folder === f.id && !cur.item;
+      let h = `<div class="trow${isCur ? " cur" : ""}" style="--d:${depth}">
+        ${kids ? `<button class="tog" type="button" data-tog="${esc(f.id)}" aria-expanded="${open}" aria-label="${open ? "閉じる" : "開く"}">${open ? ICON.down : ICON.next}</button>` : '<span class="tog"></span>'}
+        <a class="tlink" href="#f-${esc(f.id)}" title="${esc(f.name)}"${isCur ? ' aria-current="page"' : ""}><span class="ti">${iconHtml(f.icon, f.name)}</span><span class="tn">${esc(f.name)}</span></a>
+      </div>`;
+      if (open) {
+        h += treeRows(f.id, depth + 1, cur);
+        h += itemsIn(f.id).map(it => {
+          const c = cur.item === it.id;
+          return `<div class="trow${c ? " cur" : ""}" style="--d:${depth + 1}"><span class="tog"></span>
+            <a class="tlink" href="#i-${esc(it.id)}" title="${esc(it.name)}"${c ? ' aria-current="page"' : ""}><span class="ti it">${itemIcon(it)}</span><span class="tn">${esc(it.name)}</span></a></div>`;
+        }).join("");
+      }
+      return h;
+    }).join("");
+  }
+  function renderSide(keepScroll){
+    const el = $app.querySelector("[data-side]");
+    if (!el || !data || !wide.matches) return;
+    const hd = $app.querySelector("header");
+    if (hd) document.documentElement.style.setProperty("--hh", hd.offsetHeight + "px");
+    const cur = currentTarget();
+    // 開いているフォルダまでの道すじは、自動で開いておく
+    if (cur.folder && !keepScroll) { pathTo(cur.folder).forEach(p => openSet.add(p.id)); saveOpen(); }
+    const top = keepScroll ? el.scrollTop : sideScroll;
+    el.innerHTML = `<div class="tree">
+        <div class="trow${cur.top ? " cur" : ""}"><span class="tog"></span><a class="tlink" href="#top"><span class="ti it">${ICON.home}</span><span class="tn">トップ</span></a></div>
+      </div>
+      <div class="slabel">フォルダ</div>
+      <div class="tree">${treeRows(null, 0, cur)}</div>`;
+    el.scrollTop = top;
+    el.querySelectorAll("[data-tog]").forEach(b => b.onclick = () => {
+      const id = b.dataset.tog;
+      openSet.has(id) ? openSet.delete(id) : openSet.add(id);
+      saveOpen(); renderSide(true);
+    });
+    if (!keepScroll) {
+      const c = el.querySelector(".trow.cur");
+      if (c) { const r = c.getBoundingClientRect(), s = el.getBoundingClientRect(); if (r.top < s.top || r.bottom > s.bottom) c.scrollIntoView({ block:"nearest" }); }
+    }
+  }
+  wide.addEventListener("change", () => renderSide());
+
   function bindZoom(root){
     root.querySelectorAll("[data-zoom]").forEach(img => img.onclick = () => {
       const lb = document.createElement("div"); lb.className = "lightbox";
