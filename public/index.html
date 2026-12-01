@@ -123,6 +123,8 @@
   .frow .chev svg{width:18px;height:18px}
   /* 資料 */
   .gsec + .flist{margin-top:10px}
+  .section.gsec{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:var(--ink);margin-top:30px}
+  .section.gsec::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--folder);flex:none}
   .section{margin:26px 0 10px;font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.06em}
   .list{display:flex;flex-direction:column;gap:10px}
   .item{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
@@ -295,7 +297,10 @@
       padding:10px 10px 40px;border-right:1px solid var(--line)}
     .layout > main.wrap{width:100%;padding-left:32px;padding-right:32px}
   }
-  .side .slabel{font-size:12px;color:var(--sub);font-weight:700;letter-spacing:.06em;margin:16px 8px 6px}
+  /* グループの見出し：上に区切り線、左に色の帯を付けて、まとまりをはっきりさせる */
+  .side .slabel{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);font-weight:800;letter-spacing:.06em;
+    margin:18px 6px 8px;padding-top:16px;border-top:1px solid var(--line)}
+  .side .slabel::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--folder);flex:none}
   .tree{display:flex;flex-direction:column;gap:2px}
   .trow{display:flex;align-items:center;gap:2px;padding-left:calc(var(--d,0) * 16px);border-radius:8px}
   .trow:hover{background:var(--panel)}
