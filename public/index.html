@@ -322,7 +322,7 @@
   const SAMPLE = (() => {
     const f = (id, name, parentId, order, icon) => ({ id, name, parentId, order, description:"", icon: null });
     const folders = [
-      f("v","作業説明動画",null,1000,"🎬"), f("p","部材説明",null,2000,"🧩"), f("pr","部材定価",null,3000,"💴"),
+      f("v","作業説明動画",null,1000,"🎬"), f("p","部材説明",null,2000,"🧩"), f("pr","部材定価",null,3000,"💴"), f("tp","書類の雛形",null,4000), f("pa","協力会社",null,5000),
       f("v1","受信機停止処置の動画","v",1000,"▶️"),
       f("vn","ニッタン","v1",1000), f("vp","パナソニック","v1",2000), f("vh","ホーチキ","v1",3000), f("vo","能美","v1",4000),
       f("vnpf","P型","vn",1000), f("vnrf","R型","vn",2000),
@@ -417,6 +417,8 @@
     play:   SVG('<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>'),
     file:   SVG('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'),
     back:   SVG('<path d="M15 5l-7 7 7 7"/>'),
+    form:   SVG('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 11h6M9 14.5h6M9 18h3"/><path d="M8.6 7.5l.9.9 1.6-1.8"/>'),
+    people: SVG('<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.2a4.6 4.6 0 0 1 5 4.8"/>'),
     down:   SVG('<path d="M5 9l7 7 7-7"/>'),
     home:   SVG('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>'),
     reload: SVG('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
@@ -425,6 +427,8 @@
   const iconFor = (name) => {
     const n = name || "";
     if (/動画/.test(n)) return ICON.video;
+    if (/雛形|ひな形|テンプレート|書類/.test(n)) return ICON.form;
+    if (/協力会社|外注|取引先/.test(n)) return ICON.people;
     if (/定価|価格|単価/.test(n)) return ICON.tag;
     if (/ねじ|ネジ|ボルト/.test(n)) return ICON.bolt;
     if (/説明|マニュアル|手順/.test(n)) return ICON.book;
