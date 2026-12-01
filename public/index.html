@@ -121,6 +121,8 @@
   .tag.g{background:var(--green-soft);color:var(--green)}
   .tag.m{background:var(--folder-soft);color:var(--folder)}
   .item p{margin:8px 0 0;white-space:pre-wrap;color:var(--ink)}
+  .item.mark-y{border-left:5px solid #e3b505}
+  .item.mark-g{border-left:5px solid #9a968e;background:var(--bg)}
   .item .meta{font-size:13px;color:var(--sub);margin-top:6px}
   .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--accent);
     color:#fff;text-decoration:none;font-size:14px;font-weight:500;border:none;cursor:pointer}
@@ -323,6 +325,7 @@
     const f = (id, name, parentId, order, icon) => ({ id, name, parentId, order, description:"", icon: null });
     const folders = [
       f("v","作業説明動画",null,1000,"🎬"), f("p","部材説明",null,2000,"🧩"), f("pr","部材定価",null,3000,"💴"), f("tp","書類の雛形",null,4000), f("pa","協力会社",null,5000),
+      f("pa1","消防設備","pa",1000), f("pa2","電気工事","pa",2000),
       f("v1","受信機停止処置の動画","v",1000,"▶️"),
       f("vn","ニッタン","v1",1000), f("vp","パナソニック","v1",2000), f("vh","ホーチキ","v1",3000), f("vo","能美","v1",4000),
       f("vnpf","P型","vn",1000), f("vnrf","R型","vn",2000),
@@ -341,8 +344,11 @@
     [["rn","ニッタン","煙感知器","感知器",8000],["rn","ニッタン","熱感知器","感知器",5000],["rp","パナソニック","発信機","発信機",12000],
      ["rp","パナソニック","煙感知器","感知器",8500],["rh","ホーチキ","なべ小ねじ","ねじ",300],["rh","ホーチキ","熱感知器","感知器",5200]]
       .forEach(([fid,mk,n,c,p],i) => items.push({ id:"r"+i, type:"price", name:"【ダミー】"+n, folderIds:[fid], order:i, maker:mk, category:c, partNo:"DUMMY-"+i, price:p, revised:"" }));
+    [["【ダミー】見本防災","見本 太郎","枚方市","弱電全般、点検",["pa1"],"黄色"],["【ダミー】サンプル設備","佐藤 花子","大東市","消防設備工事、電気工事",["pa1","pa2"],""],
+     ["【ダミー】テスト電気","鈴木 一郎","八尾市","電気工事全般",["pa2"],"グレー"]]
+      .forEach(([n,pe,a,no,fs,mk],i) => items.push({ id:"c"+i, type:"partner", name:n, folderIds:fs, order:i, person:pe, address:a, note:no, mark:mk }));
     const makers = ["ニッタン","パナソニック","ホーチキ","能美"].map((n, i) => ({ id:"m" + i, name:n, order:(i + 1) * 1000 }));
-    return { updatedAt:new Date().toISOString(), folders, items, makers };
+    return { updatedAt:new Date().toISOString(), folders, items, makers, partnerEnabled:true };
   })();
 
   // 見本の本文（Notionのコンテンツエリアに書いた内容のイメージ）
@@ -501,7 +507,7 @@
     const it = data.items.find(x => x.id === id);
     return it ? { folder:(it.folderIds || [])[0] || null, item:id } : { folder:null, item:null };
   }
-  const itemIcon = (it) => it.type === "video" ? ICON.video : it.type === "price" ? ICON.tag : ICON.doc;
+  const itemIcon = (it) => it.type === "partner" ? ICON.people : it.type === "video" ? ICON.video : it.type === "price" ? ICON.tag : ICON.doc;
   function treeRows(parentId, depth, cur){
     return children(parentId).map(f => {
       const kids = children(f.id).length + itemsIn(f.id).length;
@@ -621,15 +627,27 @@
       </div>
     </div>`;
   }
+  const markClass = (m) => m === "黄色" ? " mark-y" : m === "グレー" ? " mark-g" : "";
+  function partnerHtml(c){
+    const meta = [c.person, c.address].filter(Boolean).map(esc).join("　｜　");
+    return `<div class="item${markClass(c.mark)}"><div class="top">
+        <div class="ttl"><a href="#i-${esc(c.id)}">${esc(c.name)}</a></div>
+      </div>
+      ${meta ? `<div class="meta">${meta}</div>` : ""}
+      ${c.note ? `<p>${esc(c.note)}</p>` : ""}
+      <div class="actions"><a class="more" href="#i-${esc(c.id)}">詳しく見る${ICON.next}</a></div>
+    </div>`;
+  }
   function itemsHtml(list){
     if (!list.length) return "";
-    const g = { video:[], part:[], price:[], doc:[] };
+    const g = { video:[], part:[], price:[], doc:[], partner:[] };
     list.forEach(i => (g[i.type] || g.doc).push(i));
     let h = "";
     if (g.video.length) h += `<div class="section">動画</div><div class="list">${g.video.map(videoHtml).join("")}</div>`;
     if (g.part.length)  h += `<div class="section">部材説明</div><div class="list">${g.part.map(partHtml).join("")}</div>`;
     if (g.price.length) h += `<div class="section">部材定価</div>${priceTable(g.price)}`;
     if (g.doc.length)   h += `<div class="section">資料</div><div class="list">${g.doc.map(docHtml).join("")}</div>`;
+    if (g.partner.length) h += `<div class="section">協力会社（${g.partner.length}社）</div><div class="list">${g.partner.map(partnerHtml).join("")}</div>`;
     return h;
   }
 
@@ -793,7 +811,13 @@
       if (it.partNo) facts.push(["品番", esc(it.partNo)]);
       if (it.revised) facts.push(["改定日", esc(it.revised)]);
     }
-    if (it.note) facts.push(["備考", esc(it.note)]);
+    if (it.type === "partner") {
+      if (it.person) facts.push(["代表者・担当者", esc(it.person)]);
+      if (it.address) facts.push(["住所", esc(it.address)]);
+      if (it.note) facts.push(["特記事項", esc(it.note)]);
+      const fs = (it.folderIds || []).map(x => folderMap()[x]).filter(Boolean);
+      if (fs.length) facts.push(["工種", fs.map(f => `<a href="#f-${esc(f.id)}" style="color:var(--blue)">${esc(f.name)}</a>`).join("、")]);
+    } else if (it.note) facts.push(["備考", esc(it.note)]);
     const u = safeUrl(it.url);
     const actions = [];
     if (it.type === "video") actions.push(u ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${ICON.play}動画を見る</a>` : `<span class="btn" aria-disabled="true">動画は準備中です</span>`);
@@ -824,7 +848,7 @@
   function viewSearch(q){
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const m = folderMap();
-    const hay = (i) => [i.name, i.maker, i.model, i.category, i.partNo, i.description, i.note, i.body,
+    const hay = (i) => [i.name, i.maker, i.model, i.category, i.partNo, i.description, i.note, i.body, i.person, i.address,
       ...(i.folderIds || []).flatMap(fid => pathTo(fid).map(p => p.name))].join(" ").toLowerCase();
     const hits = data.items.filter(i => words.every(w => hay(i).includes(w))).sort(byOrder);
     const fhits = data.folders.filter(f => words.every(w => pathTo(f.id).map(p=>p.name).join(" ").toLowerCase().includes(w))).sort(byOrder);
@@ -866,6 +890,7 @@
     part:  [["名前","name","text"],["説明","description","textarea"]],
     price: [["名前","name","text"],["品番","partNo","text"],["定価","price","number","円は付けずに数字だけ"],["改定日","revised","date"],["備考","note","textarea"]],
     doc:   [["名前","name","text"],["URL","url","url"],["本文","body","textarea"]],
+    partner: [["名前","name","text"],["代表者・担当者","person","text"],["住所","address","text","市区町村まで（例：枚方市）"],["特記事項","note","textarea"]],
   };
   const TEXT_TYPES = ["paragraph","heading_1","heading_2","heading_3","bulleted_list_item","numbered_list_item","quote","callout","toggle","to_do"];
   const TYPE_LABEL = { paragraph:"文章", heading_1:"見出し", heading_2:"見出し", heading_3:"小見出し", bulleted_list_item:"箇条書き",
@@ -1162,6 +1187,7 @@
     { kind:"part",   label:"部材説明", icon:"book", note:"部材の説明と写真" },
     { kind:"price",  label:"部材定価", icon:"tag", note:"品番と定価" },
     { kind:"doc",    label:"資料", icon:"doc", note:"マニュアルやPDFなど" },
+    { kind:"partner", label:"協力会社", icon:"people", note:"会社名・担当者・地域" },
   ];
   const NEW_FIELDS = { folder: [["名前","name","text"],["説明","description","textarea"]] };
   const MAKER_KINDS = ["video","price","doc"];
@@ -1182,7 +1208,7 @@
     shell(`<div class="edit-on"><span>${ICON.pen} 編集モード：${esc(editAuth.name)} さん</span></div>
       <h1 style="margin-top:14px">「${esc(f.name)}」に追加</h1>
       <p class="desc">作るものを選んでください。</p>
-      <div class="grid">${KINDS.map(k => `<button type="button" class="card" data-kind="${k.kind}" style="text-align:left;font:inherit;cursor:pointer">
+      <div class="grid">${KINDS.filter(k => k.kind !== "partner" || data.partnerEnabled).map(k => `<button type="button" class="card" data-kind="${k.kind}" style="text-align:left;font:inherit;cursor:pointer">
         <div class="ic">${ICON[k.icon]}</div><div class="nm">${esc(k.label)}</div><div class="ct">${esc(k.note)}</div></button>`).join("")}</div>
       <div class="footbar"><button class="back" type="button" data-cancel>${ICON.back}<span>やめる</span></button></div>`);
     $app.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => {
@@ -1285,7 +1311,7 @@
     if (d.kind === "folder") data.folders.push({ id, name:p.name.trim(), parentId:d.folderId, order, description:(p.description || "").trim(), icon:null });
     else data.items.push({ id, type:d.kind, name:p.name.trim(), folderIds:[d.folderId], order, maker: maker ? maker.name : "",
       url:(p.url || "").trim(), note:(p.note || "").trim(), description:(p.description || "").trim(), partNo:(p.partNo || "").trim(),
-      price: p.price ? Number(String(p.price).replace(/[^\d.]/g, "")) : null, revised:p.revised || "", body:(p.body || "").trim(), images:[], files:[] });
+      price: p.price ? Number(String(p.price).replace(/[^\d.]/g, "")) : null, revised:p.revised || "", body:(p.body || "").trim(), person:(p.person || "").trim(), address:(p.address || "").trim(), images:[], files:[] });
     return id;
   }
 

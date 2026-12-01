@@ -169,13 +169,13 @@ module.exports = async (req, res) => {
 
 // ---------- 新しいページを作る ----------
 // フォルダの中に、サブフォルダ・動画・部材説明・部材定価・資料を作る
-const CREATABLE = ["folder", "video", "part", "price", "doc"];
-const ORDER_KINDS = ["folder", "doc"]; // 表示順の列があるDB
+const CREATABLE = ["folder", "video", "part", "price", "doc", "partner"];
+const ORDER_KINDS = ["folder", "doc", "partner"]; // 表示順の列があるDB
 
 async function createPage(c, editor, res) {
   try {
     const kind = String(c.kind || "");
-    if (!CREATABLE.includes(kind)) return res.status(400).json({ error: "作れない種類です" });
+    if (!CREATABLE.includes(kind) || !IDS[kind]) return res.status(400).json({ error: "作れない種類です" });
     const allowed = EDITABLE[kind];
     const inProps = c.props || {};
     if (!String(inProps["名前"] || "").trim()) return res.status(400).json({ error: "名前を入れてください" });

@@ -17,6 +17,8 @@ const ids = {
   price: process.env.DS_PRICE,
   doc: process.env.DS_DOC,
 };
+// 協力会社は入れていない会社もあるので、なくても動くようにする
+const partnerId = process.env.DS_PARTNER;
 
 let cache = { at: 0, data: null };
 
@@ -92,6 +94,7 @@ async function loadAll() {
     queryAll(ids.price),
     queryAll(ids.doc),
   ]);
+  const partners = partnerId ? await queryAll(partnerId) : [];
 
   const makerName = {};
   makers.forEach((m) => (makerName[m.id] = text(m.properties["名前"])));
@@ -141,9 +144,20 @@ async function loadAll() {
         body: text(p["本文"]),
       };
     }),
+    ...partners.map((pg) => {
+      const p = pg.properties;
+      return {
+        ...base(pg, "partner"),
+        person: text(p["代表者・担当者"]),
+        address: text(p["住所"]),
+        note: text(p["特記事項"]),
+        mark: sel(p["印"]),
+      };
+    }),
   ];
 
   return {
+    partnerEnabled: !!partnerId,
     updatedAt: new Date().toISOString(),
     makers: makers.map((m) => ({ id: m.id, name: text(m.properties["名前"]), order: num(m.properties["表示順"]) })),
     folders: folders.map((pg) => {
