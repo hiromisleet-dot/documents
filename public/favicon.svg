@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- アプリのマーク：共通ルール「アプリアイコンの作り方」に沿った図書館。白地に、Notionのオレンジ（屋根）・ブラウン（柱）・イエロー（土台） -->
+  <!-- アプリのマーク：共通ルール「アプリアイコンの作り方」に沿った図書館（屋根・柱3本・土台）。白地に、Notionのオレンジ・ブラウン・イエロー -->
   <rect width="64" height="64" rx="15" fill="#FFFFFF"/>
-  <path d="M32 11 L53 25 L11 25 Z" fill="#D9730D" stroke="#D9730D" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="30" width="8" height="15" rx="1.5" fill="#9F6B53"/><rect x="28" y="30" width="8" height="15" rx="1.5" fill="#9F6B53"/><rect x="42" y="30" width="8" height="15" rx="1.5" fill="#9F6B53"/><rect x="10" y="48" width="44" height="6" rx="2" fill="#C29343"/>
+  <path d="M32 15 L48 24 L16 24 Z" fill="#D9730D" stroke="#D9730D" stroke-width="2" stroke-linejoin="round"/><rect x="19" y="28" width="4.5" height="15" rx="1" fill="#9F6B53"/><rect x="29.75" y="28" width="4.5" height="15" rx="1" fill="#9F6B53"/><rect x="40.5" y="28" width="4.5" height="15" rx="1" fill="#9F6B53"/><rect x="15" y="46" width="34" height="3.5" rx="1.2" fill="#C29343"/>
 </svg>
