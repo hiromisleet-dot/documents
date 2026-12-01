@@ -1,0 +1,9 @@
+{
+  "name": "documents",
+  "version": "1.0.0",
+  "private": true,
+  "description": "技術資料アプリ（Notion × Vercel、会社ごとにVercelプロジェクトを分ける）",
+  "engines": {
+    "node": ">=18"
+  }
+}

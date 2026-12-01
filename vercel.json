@@ -1,0 +1,14 @@
+{
+  "rewrites": [
+    { "source": "/config.js", "destination": "/api/config" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+  ],
+  "functions": {
+    "api/data.js": { "maxDuration": 30 },
+    "api/page.js": { "maxDuration": 30 },
+    "api/edit.js": { "maxDuration": 60 },
+    "api/upload.js": { "maxDuration": 60 }
+  }
+}
