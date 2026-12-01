@@ -151,7 +151,9 @@ async function loadAll() {
         person: text(p["代表者・担当者"]),
         address: text(p["住所"]),
         note: text(p["特記事項"]),
-        mark: sel(p["印"]),
+        phone: (p["電話番号"] && p["電話番号"].phone_number) || "",
+        email: (p["メール"] && p["メール"].email) || "",
+        mark: sel(p["色"]),
       };
     }),
   ];

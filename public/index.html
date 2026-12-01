@@ -121,8 +121,16 @@
   .tag.g{background:var(--green-soft);color:var(--green)}
   .tag.m{background:var(--folder-soft);color:var(--folder)}
   .item p{margin:8px 0 0;white-space:pre-wrap;color:var(--ink)}
-  .item.mark-y{border-left:5px solid #e3b505}
-  .item.mark-g{border-left:5px solid #9a968e;background:var(--bg)}
+  .item.marked{border-left:5px solid var(--mk)}
+  .colors{display:flex;flex-wrap:wrap;gap:8px}
+  .colors label{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;
+    background:var(--panel);font-size:14px;color:var(--ink);cursor:pointer}
+  .colors input{position:absolute;opacity:0;width:1px;height:1px}
+  .colors input:checked + label{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+  .colors input:focus-visible + label{outline:2px solid var(--accent);outline-offset:2px}
+  .colors .sw{width:16px;height:16px;border-radius:50%;background:var(--mk,transparent);border:1px solid var(--line)}
+  .chip{display:inline-flex;align-items:center;gap:6px}
+  .chip .sw{width:12px;height:12px;border-radius:50%;background:var(--mk)}
   .item .meta{font-size:13px;color:var(--sub);margin-top:6px}
   .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--accent);
     color:#fff;text-decoration:none;font-size:14px;font-weight:500;border:none;cursor:pointer}
@@ -346,7 +354,7 @@
       .forEach(([fid,mk,n,c,p],i) => items.push({ id:"r"+i, type:"price", name:"【ダミー】"+n, folderIds:[fid], order:i, maker:mk, category:c, partNo:"DUMMY-"+i, price:p, revised:"" }));
     [["【ダミー】見本防災","見本 太郎","枚方市","弱電全般、点検",["pa1"],"黄色"],["【ダミー】サンプル設備","佐藤 花子","大東市","消防設備工事、電気工事",["pa1","pa2"],""],
      ["【ダミー】テスト電気","鈴木 一郎","八尾市","電気工事全般",["pa2"],"グレー"]]
-      .forEach(([n,pe,a,no,fs,mk],i) => items.push({ id:"c"+i, type:"partner", name:n, folderIds:fs, order:i, person:pe, address:a, note:no, mark:mk }));
+      .forEach(([n,pe,a,no,fs,mk],i) => items.push({ id:"c"+i, type:"partner", name:n, folderIds:fs, order:i, person:pe, address:a, note:no, mark:mk, phone: i === 0 ? "06-0000-0000" : "", email: i === 0 ? "sample@example.com" : "" }));
     const makers = ["ニッタン","パナソニック","ホーチキ","能美"].map((n, i) => ({ id:"m" + i, name:n, order:(i + 1) * 1000 }));
     return { updatedAt:new Date().toISOString(), folders, items, makers, partnerEnabled:true };
   })();
@@ -425,6 +433,8 @@
     back:   SVG('<path d="M15 5l-7 7 7 7"/>'),
     form:   SVG('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 11h6M9 14.5h6M9 18h3"/><path d="M8.6 7.5l.9.9 1.6-1.8"/>'),
     people: SVG('<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.2a4.6 4.6 0 0 1 5 4.8"/>'),
+    phone:  SVG('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
+    mail:   SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
     down:   SVG('<path d="M5 9l7 7 7-7"/>'),
     home:   SVG('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>'),
     reload: SVG('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
@@ -627,15 +637,22 @@
       </div>
     </div>`;
   }
-  const markClass = (m) => m === "黄色" ? " mark-y" : m === "グレー" ? " mark-g" : "";
+  // 協力会社の「色」（Notionの選択肢と同じ名前）
+  const COLORS = { "黄色":"#e3b505", "グレー":"#9a968e", "赤":"#d9534f", "オレンジ":"#e8832a", "緑":"#3d9a5b", "青":"#2f6db5", "紫":"#8a5cc7", "ピンク":"#e06aa3", "茶色":"#9a6b3f" };
+  const markAttr = (m) => COLORS[m] ? ` marked" style="--mk:${COLORS[m]}` : "";
+  const telHref = (t) => "tel:" + String(t).replace(/[^\d+]/g, "");
   function partnerHtml(c){
     const meta = [c.person, c.address].filter(Boolean).map(esc).join("　｜　");
-    return `<div class="item${markClass(c.mark)}"><div class="top">
+    const contact = [
+      c.phone ? `<a class="btn ghost" href="${esc(telHref(c.phone))}">${ICON.phone}${esc(c.phone)}</a>` : "",
+      c.email ? `<a class="btn ghost" href="mailto:${esc(c.email)}">${ICON.mail}メール</a>` : "",
+    ].join("");
+    return `<div class="item${markAttr(c.mark)}"><div class="top">
         <div class="ttl"><a href="#i-${esc(c.id)}">${esc(c.name)}</a></div>
       </div>
       ${meta ? `<div class="meta">${meta}</div>` : ""}
       ${c.note ? `<p>${esc(c.note)}</p>` : ""}
-      <div class="actions"><a class="more" href="#i-${esc(c.id)}">詳しく見る${ICON.next}</a></div>
+      <div class="actions">${contact}<a class="more" href="#i-${esc(c.id)}">詳しく見る${ICON.next}</a></div>
     </div>`;
   }
   function itemsHtml(list){
@@ -814,6 +831,9 @@
     if (it.type === "partner") {
       if (it.person) facts.push(["代表者・担当者", esc(it.person)]);
       if (it.address) facts.push(["住所", esc(it.address)]);
+      if (it.phone) facts.push(["電話番号", `<a href="${esc(telHref(it.phone))}" style="color:var(--blue)">${esc(it.phone)}</a>`]);
+      if (it.email) facts.push(["メール", `<a href="mailto:${esc(it.email)}" style="color:var(--blue)">${esc(it.email)}</a>`]);
+      if (COLORS[it.mark]) facts.push(["色", `<span class="chip" style="--mk:${COLORS[it.mark]}"><span class="sw"></span>${esc(it.mark)}</span>`]);
       if (it.note) facts.push(["特記事項", esc(it.note)]);
       const fs = (it.folderIds || []).map(x => folderMap()[x]).filter(Boolean);
       if (fs.length) facts.push(["工種", fs.map(f => `<a href="#f-${esc(f.id)}" style="color:var(--blue)">${esc(f.name)}</a>`).join("、")]);
@@ -890,7 +910,8 @@
     part:  [["名前","name","text"],["説明","description","textarea"]],
     price: [["名前","name","text"],["品番","partNo","text"],["定価","price","number","円は付けずに数字だけ"],["改定日","revised","date"],["備考","note","textarea"]],
     doc:   [["名前","name","text"],["URL","url","url"],["本文","body","textarea"]],
-    partner: [["名前","name","text"],["代表者・担当者","person","text"],["住所","address","text","市区町村まで（例：枚方市）"],["特記事項","note","textarea"]],
+    partner: [["名前","name","text"],["代表者・担当者","person","text"],["住所","address","text","市区町村まで（例：枚方市）"],
+      ["電話番号","phone","tel","例：06-1234-5678"],["メール","email","email"],["特記事項","note","textarea"],["色","mark","color","目印にしたい会社に色を付けられます"]],
   };
   const TEXT_TYPES = ["paragraph","heading_1","heading_2","heading_3","bulleted_list_item","numbered_list_item","quote","callout","toggle","to_do"];
   const TYPE_LABEL = { paragraph:"文章", heading_1:"見出し", heading_2:"見出し", heading_3:"小見出し", bulleted_list_item:"箇条書き",
@@ -998,13 +1019,20 @@
     return "";
   }
 
+  // 入力欄を作る（編集と新規作成で共通）。attr は data-prop か data-nprop
+  function fieldInput(attr, idp, key, type, value, req){
+    const v = esc(value || "");
+    if (type === "textarea") return `<textarea id="${idp}-${key}" ${attr}="${key}">${v}</textarea>`;
+    if (type === "color") return `<div class="colors" role="radiogroup" aria-label="色">${["", ...Object.keys(COLORS)].map((c, i) =>
+      `<input type="radio" name="${idp}-${key}" id="${idp}-${key}-${i}" ${attr}="${key}" value="${esc(c)}"${(value || "") === c ? " checked" : ""}>`
+      + `<label for="${idp}-${key}-${i}"><span class="sw" style="--mk:${c ? COLORS[c] : "transparent"}"></span>${c ? esc(c) : "なし"}</label>`).join("")}</div>`;
+    const t = type === "number" ? "text" : type;
+    return `<input id="${idp}-${key}" ${attr}="${key}" type="${t}" ${type === "number" ? 'inputmode="numeric"' : type === "tel" ? 'inputmode="tel"' : ""} value="${v}"${req || ""}>`;
+  }
   function renderEditor(){
     const d = draft, it = d.item;
     const fields = (FIELDS[it.type] || []).map(([label, key, type, hint]) => {
-      const v = esc(d.props[key]);
-      const input = type === "textarea"
-        ? `<textarea id="f-${key}" data-prop="${key}">${v}</textarea>`
-        : `<input id="f-${key}" data-prop="${key}" type="${type === "number" ? "text" : type}" ${type === "number" ? 'inputmode="numeric"' : ""} value="${v}">`;
+      const input = fieldInput("data-prop", "f", key, type, d.props[key]);
       return `<div class="field"><label for="f-${key}">${label}</label>${input}${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</div>`;
     }).join("");
     const blocks = d.blocks.map((b, n) => `
@@ -1041,7 +1069,7 @@
         <button class="btn big" type="button" data-review>変更を確認する</button>
       </div>`);
     // 入力をその場で下書きに入れる
-    $app.querySelectorAll("[data-prop]").forEach(el => el.oninput = () => d.props[el.dataset.prop] = el.value);
+    $app.querySelectorAll("[data-prop]").forEach(el => el.oninput = el.onchange = () => d.props[el.dataset.prop] = el.value);
     $app.querySelectorAll("[data-block]").forEach(el => el.oninput = () => d.blocks[+el.dataset.block].text = el.value);
     $app.querySelectorAll("[data-add]").forEach(el => el.oninput = () => { const a = d.adds[+el.dataset.add]; a.kind === "video" ? a.url = el.value : a.text = el.value; });
     $app.querySelectorAll("[data-addcap]").forEach(el => el.oninput = () => d.adds[+el.dataset.addcap].caption = el.value);
@@ -1230,11 +1258,7 @@
       <p class="desc">入れる場所：${f ? pathTo(f.id).map(p => esc(p.name)).join(" › ") : "いちばん上"}</p>
       <div class="form">
         ${fields.map(([label, key, type, hint]) => {
-          const v = esc(d.props[key] || "");
-          const req = key === "name" ? " required" : "";
-          const input = type === "textarea"
-            ? `<textarea id="n-${key}" data-nprop="${key}">${v}</textarea>`
-            : `<input id="n-${key}" data-nprop="${key}" type="${type === "number" ? "text" : type}" ${type === "number" ? 'inputmode="numeric"' : ""} value="${v}"${req}>`;
+          const input = fieldInput("data-nprop", "n", key, type, d.props[key], key === "name" ? " required" : "");
           return `<div class="field"><label for="n-${key}">${label}${key === "name" ? "（必須）" : ""}</label>${input}${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</div>`;
         }).join("")}
         ${MAKER_KINDS.includes(d.kind) ? `<div class="field"><label for="n-maker">メーカー</label>
@@ -1246,7 +1270,7 @@
         <button class="btn big" type="button" data-review>内容を確認する</button>
       </div>
       <div class="err" data-err style="text-align:right"></div>`);
-    $app.querySelectorAll("[data-nprop]").forEach(el => el.oninput = () => d.props[el.dataset.nprop] = el.value);
+    $app.querySelectorAll("[data-nprop]").forEach(el => el.oninput = el.onchange = () => d.props[el.dataset.nprop] = el.value);
     const ms = $app.querySelector("[data-maker]"); if (ms) ms.onchange = () => d.makerId = ms.value;
     $app.querySelector("[data-back2]").onclick = () => { if (f) { d.kind = null; viewNew(d.key); } else { newDraft = null; location.hash = back; } };
     $app.querySelector("[data-review]").onclick = () => {
@@ -1311,7 +1335,7 @@
     if (d.kind === "folder") data.folders.push({ id, name:p.name.trim(), parentId:d.folderId, order, description:(p.description || "").trim(), icon:null });
     else data.items.push({ id, type:d.kind, name:p.name.trim(), folderIds:[d.folderId], order, maker: maker ? maker.name : "",
       url:(p.url || "").trim(), note:(p.note || "").trim(), description:(p.description || "").trim(), partNo:(p.partNo || "").trim(),
-      price: p.price ? Number(String(p.price).replace(/[^\d.]/g, "")) : null, revised:p.revised || "", body:(p.body || "").trim(), person:(p.person || "").trim(), address:(p.address || "").trim(), images:[], files:[] });
+      price: p.price ? Number(String(p.price).replace(/[^\d.]/g, "")) : null, revised:p.revised || "", body:(p.body || "").trim(), person:(p.person || "").trim(), address:(p.address || "").trim(), phone:(p.phone || "").trim(), email:(p.email || "").trim(), mark:p.mark || "", images:[], files:[] });
     return id;
   }
 

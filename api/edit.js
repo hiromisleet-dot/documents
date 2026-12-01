@@ -19,6 +19,8 @@ const { IDS, EDITABLE, TEXT_BLOCKS, cors, checkEditAuth, notion, toRich, pageKin
 
 const LIMIT = 50; // 1回の保存で触れるブロック数の上限
 
+// 協力会社の「色」で選べる値（Notionの選択肢と同じ）
+const COLORS = ["黄色", "グレー", "赤", "オレンジ", "緑", "青", "紫", "ピンク", "茶色"];
 function propValue(type, v) {
   switch (type) {
     case "title": {
@@ -42,6 +44,21 @@ function propValue(type, v) {
       const s = String(v || "").trim();
       if (s && !/^\d{4}-\d{2}-\d{2}$/.test(s)) throw badInput("日付の形が正しくありません");
       return { date: s ? { start: s } : null };
+    }
+    case "select": {
+      const s = String(v || "").trim();
+      if (s && !COLORS.includes(s)) throw badInput("選べない色です");
+      return { select: s ? { name: s } : null };
+    }
+    case "phone_number": {
+      const s = String(v || "").trim();
+      if (s && !/^[0-9０-９+()\-ー－\s]{6,20}$/.test(s)) throw badInput("電話番号の形が正しくありません");
+      return { phone_number: s || null };
+    }
+    case "email": {
+      const s = String(v || "").trim();
+      if (s && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) throw badInput("メールアドレスの形が正しくありません");
+      return { email: s || null };
     }
     default: throw badInput("この列は書き換えられません");
   }
