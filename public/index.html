@@ -548,7 +548,7 @@
          <h1><span class="h-ic">${iconHtml(f.icon, f.name)}</span>${esc(f.name)}</h1>
          ${f.description ? `<p class="desc">${esc(f.description)}</p>` : ""}
          <div data-body></div>`
-      : `<h1 class="toptitle"><span class="logo">${LOGO}</span>${esc(cfg.TITLE || "技術資料")}</h1><p class="desc">見たい資料のカテゴリを選んでください。</p>`;
+      : `<p class="desc" style="margin-top:22px">見たい資料のカテゴリを選んでください。</p>`;
     const body = folderCards(subs) + itemsHtml(its);
     shell(head + (body || `<div class="empty">このフォルダにはまだ何も入っていません。</div>`)
       + `<div class="editbar" style="gap:8px;flex-wrap:wrap">${f ? `<button class="minibtn" data-move>${ICON.moveto}このフォルダを移す</button>` : ""}<button class="minibtn" data-new>${ICON.plus}${f ? "このフォルダに追加する" : "フォルダを追加する"}</button></div>`
