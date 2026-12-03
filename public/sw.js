@@ -1,6 +1,6 @@
 // アプリとして入れるための小さな仕組み（オフライン時に画面の枠だけ出す）
 // Notion のデータ（/api/）と会社の設定（/config.js・アプリ名）は毎回取りに行き、ためない
-const CACHE = "gijutsu-v19";
+const CACHE = "gijutsu-v20";
 const SHELL = ["/", "/favicon.svg", "/icon-192.png"];
 
 self.addEventListener("install", (e) => {
