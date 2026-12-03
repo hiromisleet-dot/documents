@@ -14,9 +14,9 @@ module.exports = (req, res) => {
     background_color: "#f6f5f2",
     theme_color: "#373530",
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icon-192.png?v=20261203", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png?v=20261203", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-maskable-512.png?v=20261203", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
   res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
