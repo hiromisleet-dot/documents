@@ -136,6 +136,20 @@
   .jump button{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
     font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer}
   .jump button:hover{border-color:var(--folder);color:var(--folder)}
+  .item.pcard{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px}
+  .pcard .pmain{flex:1;min-width:0}
+  .pcard .pname{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+  .pcard .pname a{font-weight:700;font-size:15.5px;color:var(--ink);text-decoration:none}
+  .pcard .pmeta{font-size:12.5px;color:var(--sub)}
+  .pcard .pnote{margin-top:3px;font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pcard .pact{display:flex;align-items:center;gap:6px;flex:none}
+  .pcard .pact .btn,.pcard .pact .more{min-height:40px;margin:0;font-size:13px}
+  @media (max-width:600px){
+    .pcard .pact .btn{width:40px;padding:0;justify-content:center;font-size:0;gap:0}
+    .pcard .pact .btn svg{width:18px;height:18px}
+    .pcard .pact .more .lbl{display:none}
+    .pcard .pact .more{width:40px;padding:0;justify-content:center}
+  }
   .gsec .cnt{margin-left:6px;font-size:12.5px;font-weight:600;color:var(--sub)}
   .section.gsec{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:var(--ink);margin-top:30px}
   .section.gsec::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--folder);flex:none}
@@ -271,6 +285,28 @@
   .footbar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);margin-top:24px;
     padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
   .footbar .btn,.footbar .back{min-height:48px;margin:0}
+  /* ポップアップ：PCは真ん中に、スマホは下から出す */
+  body.modal-open{overflow:hidden}
+  .mroot{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
+  .mbackdrop{position:absolute;inset:0;background:rgba(25,23,20,.5)}
+  .mbox{position:relative;background:var(--bg);border-radius:16px;width:min(760px,100%);max-height:calc(100dvh - 48px);
+    display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:hidden}
+  .mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 20px;
+    border-bottom:1px solid var(--line);font-weight:700;font-size:16px;flex:none}
+  .mclose{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    display:grid;place-items:center;cursor:pointer;flex:none}
+  .mclose svg{width:18px;height:18px}
+  .mbody{overflow-y:auto;padding:0 20px;flex:1;min-height:0;overscroll-behavior:contain}
+  /* ポップアップでは右上の×で閉じられるので、いちばん上の「戻る」は出さない */
+  .mbody > .back:first-child{display:none}
+  .mbody > .back:first-child + h1{margin-top:20px}
+  .mbody .footbar{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}
+  @media (max-width:600px){
+    .mroot{padding:0;align-items:flex-end}
+    .mbox{border-radius:16px 16px 0 0;max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px))}
+    .mbody{padding:0 16px}
+    .mbody .footbar{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+  }
   .btn.big{min-height:48px;padding:0 22px;font-size:16px}
   .diff{display:flex;flex-direction:column;gap:10px}
   .diff .d{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
@@ -341,7 +377,9 @@
   const cfg = window.APP_CONFIG || {};
   // 入口で分ける：…/demo.html（= ?demo）はデモ、…/ は本番。プログラムは1つなので直すと両方変わる
   const DEMO = new URLSearchParams(location.search).has("demo") || !cfg.API_URL;
-  const $app = document.getElementById("app");
+  const $root = document.getElementById("app");
+  // ふだんは画面全体。編集・新規作成・移動のときはポップアップの中身を指す
+  let $app = $root;
   const store = {
     get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
     set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
@@ -453,6 +491,7 @@
     check:  SVG('<path d="M5 12l4 4 10-10"/>'),
     moveto: SVG('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13.5 10.5L16 13l-2.5 2.5"/>'),
     pen:    SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+    close:  SVG('<path d="M6 6l12 12M18 6L6 18"/>'),
     plus:   SVG('<path d="M12 5v14M5 12h14"/>'),
     image:  SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>'),
     heading:SVG('<path d="M6 5v14M18 5v14M6 12h12"/>'),
@@ -506,7 +545,32 @@
   const go = (id) => { location.hash = id ? "f-" + id : "top"; };
 
   // ---------- 描画 ----------
+  // ---------- ポップアップ（編集・新規作成・移動） ----------
+  // うしろに元の画面を出したまま、上にポップアップを重ねる。中身はいつもの画面づくりをそのまま使う
+  let modal = null;
+  function openModal(title, closeHash){
+    closeModal();
+    const el = document.createElement("div");
+    el.className = "mroot";
+    el.innerHTML = `<div class="mbackdrop"></div><div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="mhead"><span>${esc(title)}</span><button type="button" class="mclose" aria-label="閉じる">${ICON.close}</button></div>
+      <div class="mbody"></div></div>`;
+    document.body.appendChild(el);
+    document.body.classList.add("modal-open");
+    // 閉じても書きかけの内容は残る（もう一度開くと続きから）
+    el.querySelector(".mclose").onclick = () => { location.hash = closeHash; };
+    modal = { el, closeHash };
+    $app = el.querySelector(".mbody");
+  }
+  function closeModal(){
+    if (!modal) return;
+    modal.el.remove(); modal = null; $app = $root;
+    document.body.classList.remove("modal-open");
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modal) location.hash = modal.closeHash; });
+
   function shell(inner){
+    if (modal) { $app.innerHTML = inner; $app.scrollTop = 0; bindZoom($app); return; }
     const oldSide = $app.querySelector("[data-side]");
     sideScroll = oldSide ? oldSide.scrollTop : sideScroll;
     const q = esc(currentQuery());
@@ -693,12 +757,13 @@
       c.phone ? `<a class="btn ghost" href="${esc(telHref(c.phone))}">${ICON.phone}${esc(c.phone)}</a>` : "",
       c.email ? `<a class="btn ghost" href="mailto:${esc(c.email)}">${ICON.mail}メール</a>` : "",
     ].join("");
-    return `<div class="item${markAttr(c.mark)}"><div class="top">
-        <div class="ttl"><a href="#i-${esc(c.id)}">${esc(c.name)}</a></div>
+    // 縦幅を短くするため、左に社名・担当・特記事項、右に電話・メール・詳しく見る（いちばん右）を1行で並べる
+    return `<div class="item pcard${markAttr(c.mark)}">
+      <div class="pmain">
+        <div class="pname"><a href="#i-${esc(c.id)}">${esc(c.name)}</a>${meta ? `<span class="pmeta">${meta}</span>` : ""}</div>
+        ${c.note ? `<div class="pnote">${esc(c.note)}</div>` : ""}
       </div>
-      ${meta ? `<div class="meta">${meta}</div>` : ""}
-      ${c.note ? `<p>${esc(c.note)}</p>` : ""}
-      <div class="actions">${contact}<a class="more" href="#i-${esc(c.id)}">詳しく見る${ICON.next}</a></div>
+      <div class="pact">${contact}<a class="more" href="#i-${esc(c.id)}" aria-label="${esc(c.name)}を詳しく見る"><span class="lbl">詳しく見る</span>${ICON.next}</a></div>
     </div>`;
   }
   function itemsHtml(list){
@@ -960,11 +1025,14 @@
     if (!data) return;
     const h = location.hash;
     let m;
+    closeModal();
+    // うしろに出す画面（資料ならその資料、フォルダならそのフォルダ）
+    const behind = (id) => { if (data.items.some(x => x.id === id)) { viewItem(id); return "i-" + id; } if (folderMap()[id]) { viewFolder(id); return "f-" + id; } viewFolder(null); return "top"; };
     if ((m = h.match(/^#f-([\w-]+)$/))) viewFolder(m[1]);
     else if ((m = h.match(/^#i-([\w-]+)$/))) viewItem(m[1]);
-    else if ((m = h.match(/^#e-([\w-]+)$/))) viewEdit(m[1]);
-    else if ((m = h.match(/^#n-([\w-]+)$/))) viewNew(m[1]);
-    else if ((m = h.match(/^#m-([\w-]+)$/))) viewMove(m[1]);
+    else if ((m = h.match(/^#e-([\w-]+)$/))) { const back = behind(m[1]); window.scrollTo(0, 0); openModal("編集", back); return viewEdit(m[1]); }
+    else if ((m = h.match(/^#n-([\w-]+)$/))) { const back = m[1] === "top" ? (viewFolder(null), "top") : behind(m[1]); window.scrollTo(0, 0); openModal("新しく追加", back); return viewNew(m[1]); }
+    else if ((m = h.match(/^#m-([\w-]+)$/))) { const back = behind(m[1]); window.scrollTo(0, 0); openModal("別のフォルダへ移す", back); return viewMove(m[1]); }
     else if (h === "#search" && searchQ) viewSearch(searchQ);
     else viewFolder(null);
     window.scrollTo(0, 0);
@@ -1527,6 +1595,7 @@
     };
   }
   function handleErr(e){
+    closeModal();
     if (e.message === "AUTH") return viewLogin("パスコードが違います。もう一度入力してください。");
     $app.innerHTML = `<main class="wrap"><div class="empty" style="margin-top:60px">読み込みに失敗しました。時間をおいて、もう一度ひらいてください。</div></main>`;
   }
