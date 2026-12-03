@@ -367,6 +367,12 @@
   .ti svg,.ti img{width:18px;height:18px}
   .ti.it{color:var(--sub)}
   .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 中項目（協力会社の工種）：フォルダより一段下げ、小さめの文字と点で表す */
+  .trow.sub .tlink{min-height:32px;font-size:13.5px;color:var(--sub);gap:10px;padding-left:18px}
+  .trow.sub .tdot{width:6px;height:6px;border-radius:50%;background:var(--folder);opacity:.55;flex:none}
+  .trow.sub .tcnt{margin-left:auto;font-size:12px;color:var(--sub);opacity:.8}
+  .trow.sub.cur .tlink{color:var(--ink);font-weight:700}
+  .trow.sub.cur .tdot{opacity:1}
 </style>
 </head>
 <body>
@@ -629,7 +635,14 @@
         ${kids ? `<button class="tog" type="button" data-tog="${esc(f.id)}" aria-expanded="${open}" aria-label="${open ? "閉じる" : "開く"}">${open ? ICON.down : ICON.next}</button>` : '<span class="tog"></span>'}
         <a class="tlink" href="#f-${esc(f.id)}" title="${esc(f.name)}"${isCur ? ' aria-current="page"' : ""}><span class="ti">${iconHtml(f.icon, f.name)}</span><span class="tn">${esc(f.name)}</span></a>
       </div>`;
-      if (open) {
+      if (open && isPartnerParent(f.id)) {
+        // 協力会社の工種はフォルダではなく、一覧の中の「中項目」として一段下げて並べる（押すとその見出しへ）
+        h += children(f.id).filter(s => itemsIn(s.id).length).map(s => {
+          const c = cur.folder === s.id && !cur.item;
+          return `<div class="trow sub${c ? " cur" : ""}" style="--d:${depth + 1}"><span class="tog"></span>
+            <a class="tlink" href="#f-${esc(s.id)}" title="${esc(s.name)}"${c ? ' aria-current="page"' : ""}><span class="tdot"></span><span class="tn">${esc(s.name)}</span><span class="tcnt">${itemsIn(s.id).length}</span></a></div>`;
+        }).join("");
+      } else if (open) {
         h += treeRows(f.id, depth + 1, cur);
         h += itemsIn(f.id).map(it => {
           const c = cur.item === it.id;
