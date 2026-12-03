@@ -311,6 +311,10 @@
   .mclose{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
     display:grid;place-items:center;cursor:pointer;flex:none}
   .mclose svg,.mexpand svg{width:18px;height:18px}
+  .mgrab,.mhead{touch-action:none}
+  .mgrab{display:none;justify-content:center;padding:8px 0 0;cursor:grab;flex:none}
+  .mgrab span{width:40px;height:5px;border-radius:3px;background:var(--line)}
+  @media (max-width:600px){ .mgrab{display:flex} .mroot.full .mgrab{display:none} }
   .mexpand{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
     display:grid;place-items:center;cursor:pointer;flex:none}
   .mhead .mtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -592,6 +596,7 @@
     const el = document.createElement("div");
     el.className = "mroot";
     el.innerHTML = `<div class="mbackdrop"></div><div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="mgrab" aria-hidden="true"><span></span></div>
       <div class="mhead"><button type="button" class="mexpand" aria-label="全画面で表示" title="全画面で表示">${ICON.expand}</button>
         <span class="mtitle">${esc(title)}</span><button type="button" class="mclose" aria-label="閉じる">${ICON.close}</button></div>
       <div class="mbody"></div></div>`;
@@ -601,13 +606,46 @@
     el.querySelector(".mclose").onclick = () => { location.hash = closeHash; };
     el.querySelector(".mbackdrop").onclick = () => { location.hash = closeHash; };
     const ex = el.querySelector(".mexpand");
-    ex.onclick = () => {
+    const expand = () => {
       if (fullHash) { location.hash = fullHash; return; }
       const on = el.classList.toggle("full");
       ex.innerHTML = on ? ICON.shrink : ICON.expand;
       ex.setAttribute("aria-label", on ? "元の大きさに戻す" : "全画面で表示");
       ex.title = ex.getAttribute("aria-label");
     };
+    ex.onclick = expand;
+    // 上の帯（つまみ・見出し）を指でスライド：上へ＝全画面、下へ＝閉じて前の画面に戻る
+    const box = el.querySelector(".mbox"), bd = el.querySelector(".mbackdrop");
+    let y0 = null, dy = 0, t0 = 0;
+    const reset = () => { box.style.transition = "transform .22s ease"; box.style.transform = ""; bd.style.opacity = ""; };
+    const onDown = (e) => {
+      if (e.target.closest("button")) return;
+      y0 = e.clientY; dy = 0; t0 = Date.now();
+      box.style.animation = "none"; bd.style.animation = "none"; box.style.transition = "none";
+      e.currentTarget.setPointerCapture(e.pointerId);
+    };
+    const onMove = (e) => {
+      if (y0 === null) return;
+      dy = e.clientY - y0;
+      box.style.transform = `translateY(${dy > 0 ? dy : dy * 0.35}px)`;
+      if (dy > 0) bd.style.opacity = String(Math.max(0.2, 1 - dy / 500));
+    };
+    const onUp = () => {
+      if (y0 === null) return;
+      const v = dy / Math.max(1, Date.now() - t0); y0 = null;
+      if (dy > 90 || (dy > 20 && v > 0.6)) {
+        // 下へ：そのまま下まで引っ込めてから、前の画面に戻る
+        el.dataset.dragged = "1";
+        box.style.transition = "transform .2s ease-in"; box.style.transform = "translateY(110%)";
+        bd.style.transition = "opacity .2s"; bd.style.opacity = "0";
+        setTimeout(() => { location.hash = closeHash; }, 190);
+      } else if (dy < -60 || (dy < -20 && v < -0.6)) { reset(); expand(); }
+      else reset();
+    };
+    el.querySelectorAll(".mgrab, .mhead").forEach(h => {
+      h.addEventListener("pointerdown", onDown); h.addEventListener("pointermove", onMove);
+      h.addEventListener("pointerup", onUp); h.addEventListener("pointercancel", onUp);
+    });
     modal = { el, closeHash };
     $app = el.querySelector(".mbody");
   }
@@ -628,6 +666,7 @@
   function settleModal(prevEl){
     if (!prevEl) return;
     if (modal) { prevEl.remove(); modal.el.classList.add("instant"); return; }
+    if (prevEl.dataset.dragged) { prevEl.remove(); return; }  // 指で下へ引っ込めたときは、もう動きは済んでいる
     prevEl.classList.remove("instant");
     prevEl.classList.add("closing");
     setTimeout(() => prevEl.remove(), 260);
