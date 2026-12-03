@@ -131,6 +131,12 @@
   .frow .chev svg{width:18px;height:18px}
   /* 資料 */
   .gsec + .flist{margin-top:10px}
+  .pcount{margin-top:14px;font-size:14px;color:var(--sub)}
+  .jump{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+  .jump button{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+    font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer}
+  .jump button:hover{border-color:var(--folder);color:var(--folder)}
+  .gsec .cnt{margin-left:6px;font-size:12.5px;font-weight:600;color:var(--sub)}
   .section.gsec{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:var(--ink);margin-top:30px}
   .section.gsec::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--folder);flex:none}
   .section{margin:26px 0 10px;font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.06em}
@@ -708,10 +714,35 @@
     return h;
   }
 
+  // 協力会社のように「中のフォルダが全部、協力会社だけの工種フォルダ」になっているフォルダは、
+  // 工種ごとにタップして入るのではなく、1つの一覧の中で工種ごとの見出しで区切って見せる
+  function isPartnerParent(id){
+    const subs = children(id);
+    return subs.length > 0
+      && subs.every(s => !children(s.id).length && itemsIn(s.id).every(i => i.type === "partner"))
+      && subs.some(s => itemsIn(s.id).length);
+  }
+  function partnerSections(id){
+    const secs = children(id).map(s => ({ f:s, list: itemsIn(s.id) })).filter(x => x.list.length);
+    const total = new Set(secs.flatMap(x => x.list.map(c => c.id))).size;
+    return `<div class="pcount">${total}社</div>
+      <nav class="jump" aria-label="工種へ移動">${secs.map(x => `<button type="button" data-jump="${esc(x.f.id)}">${esc(x.f.name)}</button>`).join("")}</nav>`
+      + secs.map(x => `<div class="section gsec psec" id="sec-${esc(x.f.id)}">${esc(x.f.name)}<span class="cnt">${x.list.length}社</span></div>
+        <div class="list">${x.list.map(partnerHtml).join("")}</div>`).join("");
+  }
+  function jumpTo(fid, smooth){
+    const el = document.getElementById("sec-" + fid);
+    if (!el) return;
+    const hh = ($app.querySelector("header") || {}).offsetHeight || 0;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hh - 12, behavior: smooth ? "smooth" : "auto" });
+  }
   function viewFolder(id){
     const m = folderMap();
-    const f = id ? m[id] : null;
+    let f = id ? m[id] : null;
     if (id && !f) return go(null);
+    // 工種フォルダを開いたときは、親（協力会社）の一覧をその工種の見出しの位置で見せる
+    let jump = null;
+    if (f && f.parentId && isPartnerParent(f.parentId)) { jump = id; id = f.parentId; f = m[id]; }
     const crumbs = f ? pathTo(id) : [];
     const subs = children(id || null);
     const its = id ? itemsIn(id) : [];
@@ -723,7 +754,8 @@
          ${f.description ? `<p class="desc">${esc(f.description)}</p>` : ""}
          <div data-body></div>`
       : `<p class="desc" style="margin-top:22px">見たい項目を選んでください。</p>`;
-    const body = (f ? folderCards(subs)
+    const partnerMode = f && isPartnerParent(id);
+    const body = (partnerMode ? partnerSections(id) : f ? folderCards(subs)
       : topGroups().map(g => (g.name ? `<div class="section gsec">${esc(g.name)}</div>` : (topGroups().length > 1 ? '<div class="section gsec">その他</div>' : "")) + folderCards(g.list)).join(""))
       + itemsHtml(its);
     shell(head + (body || `<div class="empty">このフォルダにはまだ何も入っていません。</div>`)
@@ -734,6 +766,8 @@
     if (f) fillBody(id, $app.querySelector("[data-body]"), true);
     $app.querySelector("[data-new]").onclick = () => { location.hash = "n-" + (id || "top"); };
     const mvb = $app.querySelector("[data-move]"); if (mvb) mvb.onclick = () => { location.hash = "m-" + id; };
+    $app.querySelectorAll("[data-jump]").forEach(bt => bt.onclick = () => jumpTo(bt.dataset.jump, true));
+    if (jump) requestAnimationFrame(() => jumpTo(jump, false));
   }
 
   // ---------- 本文（Notionのコンテンツエリア） ----------
