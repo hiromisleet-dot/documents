@@ -49,7 +49,8 @@
   /* ヘッダー */
   /* ヘッダーはNotionの黒（#373530）に白抜きの文字。スマホもPCも同じ */
   :root{--hdr:#373530}
-  header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--hdr);border-bottom:1px solid var(--hdr);color:#fff}
+  /* 時計や電池の帯の分は、ヘッダーの中に余白として持つ（下の画面と重ならないように） */
+  header{position:sticky;top:0;padding-top:env(safe-area-inset-top,0px);z-index:5;background:var(--hdr);border-bottom:1px solid var(--hdr);color:#fff}
   header .bar{cursor:pointer}
   header .brand{color:#fff}
   header .brand small{color:rgba(255,255,255,.7)}
@@ -354,8 +355,8 @@
   @media (min-width:1024px){
     .bar{max-width:none}
     .layout{display:grid;grid-template-columns:288px minmax(0,1fr);align-items:start}
-    .side{display:block;position:sticky;top:calc(var(--hh,63px) + env(safe-area-inset-top,0px));
-      height:calc(100dvh - var(--hh,63px) - env(safe-area-inset-top,0px));overflow-y:auto;
+    .side{display:block;position:sticky;top:var(--hh,63px);
+      height:calc(100dvh - var(--hh,63px));overflow-y:auto;
       padding:10px 10px 40px;border-right:1px solid var(--line)}
     .layout > main.wrap{width:100%;padding-left:32px;padding-right:32px}
   }
