@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- ホーム画面用（Androidで丸く切り抜かれても欠けないよう、絵柄を約80%に縮めて真ん中へ） -->
   <rect width="64" height="64" fill="#C29343"/>
-  <g transform="translate(32 32) scale(0.8) translate(-32 -31.6)"><path d="M11 19.5 Q21 15.5 30.8 20.3 V47.5 Q21 42.7 11 46.7 Z" fill="#FFFFFF"/><path d="M53 19.5 Q43 15.5 33.2 20.3 V47.5 Q43 42.7 53 46.7 Z" fill="#FFFFFF"/><rect x="15.5" y="27" width="11" height="3" rx="1.5" fill="#4F9768"/><rect x="15.5" y="33" width="7.5" height="3" rx="1.5" fill="#4F9768"/><path d="M40.35 16.8 h5.5 v13.4 l-2.75 -2.4 l-2.75 2.4 z" fill="#D9730D"/></g>
+  <g transform="translate(32 32) scale(0.8) translate(-32 -31.6)"><path d="M11 19.5 Q21 15.5 30.8 20.3 V47.5 Q21 42.7 11 46.7 Z" fill="#FFFFFF"/><path d="M53 19.5 Q43 15.5 33.2 20.3 V47.5 Q43 42.7 53 46.7 Z" fill="#FFFFFF"/><rect x="15.5" y="27" width="11" height="3" rx="1.5" fill="#448361"/><rect x="15.5" y="33" width="7.5" height="3" rx="1.5" fill="#448361"/><path d="M40.35 16.8 h5.5 v13.4 l-2.75 -2.4 l-2.75 2.4 z" fill="#D9730D"/></g>
 </svg>
