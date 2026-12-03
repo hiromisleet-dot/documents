@@ -1,8 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
-  <rect width="180" height="180" rx="40" fill="#337EA9"/>
-  <rect x="38" y="58" width="104" height="76" rx="14" fill="#FFFFFF"/>
-  <rect x="68" y="44" width="44" height="20" rx="6" fill="#FFFFFF"/>
-  <circle cx="90" cy="96" r="22" fill="#448361"/>
-  <circle cx="90" cy="96" r="10" fill="#FFFFFF"/>
-  <circle cx="124" cy="74" r="5" fill="#D9730D"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- アプリのマーク：開いた本。FLAPUP Snapのカメラと同じく、1つにつながった白い形を、Snapと同じ大きさ（幅約57%）で置く。
+       イエロー地に白、綴じ目は薄いグレーの線、差し色は緑の文字の線とオレンジのしおり -->
+  <rect width="64" height="64" rx="15" fill="#C29343"/>
+  <path d="M14 19.6 Q23.5 16.4 32 20.6 Q40.5 16.4 50 19.6 V46.8 Q40.5 43.8 32 47.8 Q23.5 43.8 14 46.8 Z" fill="#FFFFFF"/><rect x="31.2" y="22.5" width="1.6" height="23" rx="0.8" fill="#D3D1CB"/><rect x="18" y="27" width="9.5" height="3" rx="1.5" fill="#4F9768"/><rect x="18" y="33" width="6.5" height="3" rx="1.5" fill="#4F9768"/><path d="M39.6 17.6 h5 v12 l-2.5 -2.2 l-2.5 2.2 z" fill="#D9730D"/>
 </svg>
