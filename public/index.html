@@ -299,6 +299,10 @@
   .mbody{overflow-y:auto;padding:0 20px;flex:1;min-height:0;overscroll-behavior:contain}
   /* ポップアップでは右上の×で閉じられるので、いちばん上の「戻る」は出さない */
   .mbody > .back:first-child{display:none}
+  .mbody > .crumbs, .mbody > .crumbs + .back[data-back]{display:none}
+  .mbody > .crumbs + .back[data-back] + h1{margin-top:20px}
+  .item[data-open]{cursor:pointer}
+  .item[data-open]:hover{border-color:var(--folder)}
   .mbody > .back:first-child + h1{margin-top:20px}
   .mbody .footbar{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}
   @media (max-width:600px){
@@ -334,7 +338,7 @@
   .here svg{width:18px;height:18px}
   .here > span:last-child{min-width:0}
   .loading{padding:60px 0;text-align:center;color:var(--sub)}
-  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.8);display:grid;place-items:center;z-index:20;padding:16px}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.8);display:grid;place-items:center;z-index:70;padding:16px}
   .lightbox img{max-width:100%;max-height:90vh;border-radius:8px}
 
   /* PCの左サイドバー（フォルダのツリー）。スマホでは出さない */
@@ -715,7 +719,7 @@
 
   function videoHtml(v){
     const u = safeUrl(v.url);
-    return `<div class="item"><div class="top">
+    return `<div class="item" data-open="${esc(v.id)}"><div class="top">
         <div class="ttl"><a href="#i-${esc(v.id)}">${esc(v.name)}</a></div>
         ${v.maker ? `<span class="tag m">${esc(v.maker)}</span>` : ""}
         ${v.model ? `<span class="tag">${esc(v.model)}</span>` : ""}
@@ -728,7 +732,7 @@
   }
   function partHtml(p){
     const imgs = (p.images || []).filter(i => safeUrl(i.url));
-    return `<div class="item"><div class="top">
+    return `<div class="item" data-open="${esc(p.id)}"><div class="top">
         <div class="ttl"><a href="#i-${esc(p.id)}">${esc(p.name)}</a></div>
         ${p.category ? `<span class="tag g">${esc(p.category)}</span>` : ""}
       </div>
@@ -741,14 +745,14 @@
     return `<div class="tablewrap"><table>
       <thead><tr><th>部材名</th><th style="text-align:right">定価</th><th>品番</th><th>種類</th><th>メーカー</th><th>改定日</th></tr></thead>
       <tbody>${list.map(r => `<tr>
-        <td><a href="#i-${esc(r.id)}">${esc(r.name)}</a></td><td class="num">${yen(r.price)}</td><td>${esc(r.partNo)}</td>
+        <td><a href="#e-${esc(r.id)}" title="押すと編集できます">${esc(r.name)}</a></td><td class="num">${yen(r.price)}</td><td>${esc(r.partNo)}</td>
         <td>${esc(r.category)}</td><td>${esc(r.maker)}</td><td>${esc(r.revised)}</td></tr>`).join("")}
       </tbody></table></div>`;
   }
   function docHtml(d){
     const u = safeUrl(d.url);
     const fs = (d.files || []).filter(f => safeUrl(f.url));
-    return `<div class="item"><div class="top">
+    return `<div class="item" data-open="${esc(d.id)}"><div class="top">
         <div class="ttl"><a href="#i-${esc(d.id)}">${esc(d.name)}</a></div>
         ${d.maker ? `<span class="tag m">${esc(d.maker)}</span>` : ""}
       </div>
@@ -771,13 +775,20 @@
       c.email ? `<a class="btn ghost" href="mailto:${esc(c.email)}">${ICON.mail}メール</a>` : "",
     ].join("");
     // 縦幅を短くするため、左に社名・担当・特記事項、右に電話・メール・詳しく見る（いちばん右）を1行で並べる
-    return `<div class="item pcard${markAttr(c.mark)}">
+    return `<div class="item pcard${markAttr(c.mark)}" data-open="${esc(c.id)}">
       <div class="pmain">
         <div class="pname"><a href="#i-${esc(c.id)}">${esc(c.name)}</a>${meta ? `<span class="pmeta">${meta}</span>` : ""}</div>
         ${c.note ? `<div class="pnote">${esc(c.note)}</div>` : ""}
       </div>
       <div class="pact">${contact}<a class="more" href="#i-${esc(c.id)}" aria-label="${esc(c.name)}を詳しく見る"><span class="lbl">詳しく見る</span>${ICON.next}</a></div>
     </div>`;
+  }
+  // カードのどこを押しても詳しい画面（ポップアップ）を開く。中のボタンやリンク、写真はそれぞれの動きのまま
+  function bindCards(root){
+    root.querySelectorAll(".item[data-open]").forEach(el => el.onclick = (e) => {
+      if (e.target.closest("a, button, input, img[data-zoom], [aria-disabled]")) return;
+      location.hash = "i-" + el.dataset.open;
+    });
   }
   function itemsHtml(list){
     if (!list.length) return "";
@@ -846,6 +857,7 @@
     const mvb = $app.querySelector("[data-move]"); if (mvb) mvb.onclick = () => { location.hash = "m-" + id; };
     $app.querySelectorAll("[data-jump]").forEach(bt => bt.onclick = () => jumpTo(bt.dataset.jump, true));
     if (jump) requestAnimationFrame(() => jumpTo(jump, false));
+    bindCards($app);
   }
 
   // ---------- 本文（Notionのコンテンツエリア） ----------
@@ -1032,24 +1044,51 @@
       ${folderCards(fhits)}${itemsHtml(hits)}
       ${!hits.length && !fhits.length ? '<div class="empty">見つかりませんでした。別の言葉で探してみてください。</div>' : ""}`);
     $app.querySelector("[data-back]").onclick = () => go(null);
+    bindCards($app);
   }
 
   function route(){
     if (!data) return;
     const h = location.hash;
+    const prev = curHash; curHash = h;
     let m;
     closeModal();
-    // うしろに出す画面（資料ならその資料、フォルダならそのフォルダ）
-    const behind = (id) => { if (data.items.some(x => x.id === id)) { viewItem(id); return "i-" + id; } if (folderMap()[id]) { viewFolder(id); return "f-" + id; } viewFolder(null); return "top"; };
-    if ((m = h.match(/^#f-([\w-]+)$/))) viewFolder(m[1]);
-    else if ((m = h.match(/^#i-([\w-]+)$/))) viewItem(m[1]);
-    else if ((m = h.match(/^#e-([\w-]+)$/))) { const back = behind(m[1]); window.scrollTo(0, 0); openModal("編集", back); return viewEdit(m[1]); }
+    // うしろに出す画面：直前に見ていた画面にその資料があれば、その画面をそのままの位置で出す
+    //（例：定価表で部材名を押したら、定価表の上に編集のポップアップが開く）。なければ資料かフォルダの画面
+    const behind = (id) => {
+      const it = data.items.find(x => x.id === id);
+      const lv = lastView;
+      const lf = lv && lv.match(/^f-([\w-]+)$/);
+      // 直前のフォルダに入っている（その下の工種フォルダなどに入っている場合も含む）
+      const inLast = lf && it && it.folderIds.some(fid => pathTo(fid).some(p => p.id === lf[1]));
+      if (lv && (inLast || (lf && lf[1] === id) || (lv === "search" && searchQ && it))) {
+        const y = window.scrollY;
+        lf ? viewFolder(lf[1]) : viewSearch(searchQ);
+        requestAnimationFrame(() => window.scrollTo(0, y));
+        return lv;
+      }
+      if (it) { const fid = (it.folderIds || [])[0]; if (fid && folderMap()[fid]) { viewFolder(fid); return "f-" + fid; } viewFolder(null); return "top"; } if (folderMap()[id]) { viewFolder(id); return "f-" + id; } viewFolder(null); return "top"; };
+    if ((m = h.match(/^#f-([\w-]+)$/))) { lastView = "f-" + m[1]; viewFolder(m[1]); }
+    else if ((m = h.match(/^#i-([\w-]+)$/))) {
+      // 詳しい画面は、元の一覧の上にポップアップで出す
+      const it = data.items.find(x => x.id === m[1]);
+      if (!it) return go(null);
+      const back = behind(m[1]); openModal(ITEM_LABEL[it.type] || "詳しく見る", back); return viewItem(m[1]);
+    }
+    else if ((m = h.match(/^#e-([\w-]+)$/))) {
+      // 詳しい画面から編集に進んだときは、閉じたら詳しい画面に戻る
+      const fromDetail = prev === "#i-" + m[1];
+      const b = behind(m[1]); const back = fromDetail ? "i-" + m[1] : b; openModal("編集", back); return viewEdit(m[1]); }
     else if ((m = h.match(/^#n-([\w-]+)$/))) { const back = m[1] === "top" ? (viewFolder(null), "top") : behind(m[1]); window.scrollTo(0, 0); openModal("新しく追加", back); return viewNew(m[1]); }
-    else if ((m = h.match(/^#m-([\w-]+)$/))) { const back = behind(m[1]); window.scrollTo(0, 0); openModal("別のフォルダへ移す", back); return viewMove(m[1]); }
-    else if (h === "#search" && searchQ) viewSearch(searchQ);
-    else viewFolder(null);
+    else if ((m = h.match(/^#m-([\w-]+)$/))) { const fromDetail = prev === "#i-" + m[1]; const b = behind(m[1]); const back = fromDetail ? "i-" + m[1] : b; openModal("別のフォルダへ移す", back); return viewMove(m[1]); }
+    else if (h === "#search" && searchQ) { lastView = "search"; viewSearch(searchQ); }
+    else { lastView = "top"; viewFolder(null); }
     window.scrollTo(0, 0);
   }
+  let lastView = null, curHash = null;
+  const ITEM_LABEL = { video:"作業説明動画", part:"部材説明", price:"部材定価", doc:"資料", partner:"協力会社" };
+  // 編集を終えたら戻る先：ポップアップなら開く前の画面、そうでなければ資料の画面
+  const doneHash = (id) => modal ? modal.closeHash : "i-" + id;
 
   // ---------- 編集モード ----------
   // 簡単に書き換えられないように：編集用パスコード → 編集 → 変更の確認 → 保存（記録を残す）
@@ -1125,7 +1164,7 @@
         <button class="back" type="button" data-view>${ICON.back}<span>資料の画面に戻る</span></button>
         <button class="btn big" type="button" data-reopen>最新の内容で編集し直す</button>
       </div>`);
-    $app.querySelector("[data-view]").onclick = () => { draft = null; delete pageCache[id]; location.hash = "i-" + id; };
+    $app.querySelector("[data-view]").onclick = () => { draft = null; delete pageCache[id]; location.hash = doneHash(id); };
     $app.querySelector("[data-reopen]").onclick = async () => {
       draft = null; delete pageCache[id];
       try { await load(true); } catch(e){}
@@ -1238,8 +1277,8 @@
       try { const img = await shrinkImage(f); d.adds.push({ kind:"image", ...img, caption:"" }); renderEditor(); }
       catch(ex){ toast("この写真は読み込めませんでした"); }
     };
-    $app.querySelector("[data-cancel]").onclick = () => { draft = null; location.hash = "i-" + d.id; };
-    $app.querySelector("[data-leave]").onclick = () => { const id = d.id; leaveEditMode(); location.hash = "i-" + id; };
+    $app.querySelector("[data-cancel]").onclick = () => { draft = null; location.hash = doneHash(d.id); };
+    $app.querySelector("[data-leave]").onclick = () => { const id = d.id; const back = doneHash(id); leaveEditMode(); location.hash = back; };
     $app.querySelector("[data-review]").onclick = () => renderReview();
   }
 
@@ -1342,8 +1381,9 @@
       }
       delete pageCache[d.id];
       draft = null;
-      location.hash = "i-" + d.id;
-      if (location.hash === "#i-" + d.id) route();
+      const back = doneHash(d.id);
+      location.hash = back;
+      if (location.hash === "#" + back) route();
       toast("保存しました");
     } catch(ex){
       err.textContent = ex.message + "（変更内容はこの画面に残っています）";
