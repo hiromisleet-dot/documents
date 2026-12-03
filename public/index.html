@@ -607,8 +607,7 @@
     el.querySelector(".mbackdrop").onclick = () => { location.hash = closeHash; };
     const ex = el.querySelector(".mexpand");
     const expand = () => {
-      // 画面いっぱいのときは元の大きさに戻す。詳しい画面のボタンは全画面のページに切り替える
-      if (fullHash && !el.classList.contains("full")) { location.hash = fullHash; return; }
+      // 左上のボタンも、上へのスライドと同じく、ポップアップのまま画面いっぱいに広げる／元に戻す
       const on = el.classList.toggle("full");
       ex.innerHTML = on ? ICON.shrink : ICON.expand;
       ex.setAttribute("aria-label", on ? "元の大きさに戻す" : "全画面で表示");
