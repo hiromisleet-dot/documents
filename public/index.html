@@ -288,6 +288,20 @@
   .footbar .btn,.footbar .back{min-height:48px;margin:0}
   /* ポップアップ：PCは真ん中に、スマホは下から出す */
   body.modal-open{overflow:hidden}
+  @media (prefers-reduced-motion: reduce){ .mroot .mbox,.mroot .mbackdrop{animation-duration:.01s !important} }
+  /* ポップアップの出入りの動き：PCは少し下からふわっと、スマホは下からせり上がる */
+  @keyframes mFadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes mFadeOut{from{opacity:1}to{opacity:0}}
+  @keyframes mPopIn{from{opacity:0;transform:translateY(28px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes mPopOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(28px) scale(.98)}}
+  @keyframes mSheetIn{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes mSheetOut{from{transform:none}to{transform:translateY(100%)}}
+  .mroot .mbackdrop{animation:mFadeIn .22s ease both}
+  .mroot .mbox{animation:mPopIn .28s cubic-bezier(.2,.8,.2,1) both}
+  .mroot.closing{pointer-events:none}
+  .mroot.closing .mbackdrop{animation:mFadeOut .24s ease both}
+  .mroot.closing .mbox{animation:mPopOut .24s ease-in both}
+  .mroot.instant .mbackdrop,.mroot.instant .mbox{animation:none}
   .mroot{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
   .mbackdrop{position:absolute;inset:0;background:rgba(25,23,20,.5)}
   .mbox{position:relative;background:var(--bg);border-radius:16px;width:min(760px,100%);max-height:calc(100dvh - 48px);
@@ -316,6 +330,8 @@
   .mbody .footbar{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}
   @media (max-width:600px){
     .mroot{padding:0;align-items:flex-end}
+    .mroot .mbox{animation-name:mSheetIn;animation-duration:.32s}
+    .mroot.closing .mbox{animation-name:mSheetOut;animation-duration:.26s}
     .mbox{border-radius:16px 16px 0 0;max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px))}
     .mbody{padding:0 16px}
     .mbody .footbar{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
@@ -599,6 +615,22 @@
     if (!modal) return;
     modal.el.remove(); modal = null; $app = $root;
     document.body.classList.remove("modal-open");
+  }
+  // 画面を切り替えるときは、いまのポップアップをいったん外しておき、切り替えのあとで
+  // ・続けてポップアップを開いたとき（詳しい画面→編集など）：古い方はすぐ消し、新しい方は動きなしで出す
+  // ・ポップアップを閉じたとき：古い方を下へ引っ込める動きをつけてから消す
+  function detachModal(){
+    if (!modal) return null;
+    const el = modal.el; modal = null; $app = $root;
+    document.body.classList.remove("modal-open");
+    return el;
+  }
+  function settleModal(prevEl){
+    if (!prevEl) return;
+    if (modal) { prevEl.remove(); modal.el.classList.add("instant"); return; }
+    prevEl.classList.remove("instant");
+    prevEl.classList.add("closing");
+    setTimeout(() => prevEl.remove(), 260);
   }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modal) location.hash = modal.closeHash; });
 
@@ -1074,8 +1106,11 @@
     if (!data) return;
     const h = location.hash;
     const prev = curHash; curHash = h;
+    const prevModal = detachModal();
+    try { routeTo(h, prev); } finally { settleModal(prevModal); }
+  }
+  function routeTo(h, prev){
     let m;
-    closeModal();
     // うしろに出す画面：直前に見ていた画面にその資料があれば、その画面をそのままの位置で出す
     //（例：定価表で部材名を押したら、定価表の上に編集のポップアップが開く）。なければ資料かフォルダの画面
     const behind = (id) => {
