@@ -288,6 +288,12 @@
   .footbar .btn,.footbar .back{min-height:48px;margin:0}
   /* ポップアップ：PCは真ん中に、スマホは下から出す */
   body.modal-open{overflow:hidden}
+  /* 左はしからのスワイプで出る「戻る」の丸 */
+  .swipeback{position:fixed;left:0;top:50%;z-index:80;width:44px;height:44px;border-radius:50%;background:var(--panel);
+    border:1px solid var(--line);color:var(--sub);display:grid;place-items:center;transform:translate(-48px,-50%);opacity:0;pointer-events:none;
+    box-shadow:0 4px 14px rgba(0,0,0,.15)}
+  .swipeback svg{width:20px;height:20px}
+  .swipeback.ready{background:var(--hdr);color:#fff;border-color:var(--hdr)}
   @media (prefers-reduced-motion: reduce){ .mroot .mbox,.mroot .mbackdrop{animation-duration:.01s !important} }
   /* ポップアップの出入りの動き：PCは少し下からふわっと、スマホは下からせり上がる */
   @keyframes mFadeIn{from{opacity:0}to{opacity:1}}
@@ -693,6 +699,44 @@
     setTimeout(() => prevEl.remove(), 260);
   }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modal) location.hash = modal.closeHash; });
+
+  // ---------- 画面の左はしから右へスワイプで戻る（iPhoneのホーム画面アプリには「戻る」の操作がないため） ----------
+  (() => {
+    const EDGE = 28, GO = 80;
+    const tip = document.createElement("div");
+    tip.className = "swipeback"; tip.innerHTML = SVG('<path d="M15 5l-7 7 7 7"/>');
+    document.body.appendChild(tip);
+    let sx = null, sy = 0, dx = 0, locked = false;
+    const goBack = () => {
+      if (modal) { location.hash = modal.closeHash; return; }
+      const b = $root.querySelector("[data-back]");
+      if (b) b.click(); else history.back();
+    };
+    document.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      if (e.touches.length !== 1 || t.clientX > EDGE) { sx = null; return; }
+      sx = t.clientX; sy = t.clientY; dx = 0; locked = false;
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (sx === null) return;
+      const t = e.touches[0]; dx = t.clientX - sx; const dy = t.clientY - sy;
+      if (!locked) { if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) { sx = null; return; } if (dx > 10) locked = true; }
+      if (!locked) return;
+      const d = Math.max(0, Math.min(dx, 140));
+      tip.style.transition = "none";
+      tip.style.transform = `translate(${d * 0.6 - 48}px, -50%)`;
+      tip.style.opacity = String(Math.min(1, d / GO));
+      tip.classList.toggle("ready", dx >= GO);
+    }, { passive: true });
+    const end = () => {
+      if (sx === null) return;
+      const ok = locked && dx >= GO; sx = null;
+      tip.style.transition = "transform .2s ease, opacity .2s ease";
+      tip.style.transform = "translate(-48px, -50%)"; tip.style.opacity = "0"; tip.classList.remove("ready");
+      if (ok) goBack();
+    };
+    document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+  })();
 
   function shell(inner){
     if (modal) { $app.innerHTML = inner; $app.scrollTop = 0; bindZoom($app); return; }
