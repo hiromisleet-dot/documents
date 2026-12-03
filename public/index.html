@@ -291,11 +291,19 @@
   .mbackdrop{position:absolute;inset:0;background:rgba(25,23,20,.5)}
   .mbox{position:relative;background:var(--bg);border-radius:16px;width:min(760px,100%);max-height:calc(100dvh - 48px);
     display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:hidden}
-  .mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 20px;
+  .mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;
     border-bottom:1px solid var(--line);font-weight:700;font-size:16px;flex:none}
   .mclose{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
     display:grid;place-items:center;cursor:pointer;flex:none}
-  .mclose svg{width:18px;height:18px}
+  .mclose svg,.mexpand svg{width:18px;height:18px}
+  .mexpand{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    display:grid;place-items:center;cursor:pointer;flex:none}
+  .mhead .mtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mroot.full{padding:0}
+  .mroot.full .mbox{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0}
+  .mroot.full .mbody{padding-left:max(20px, calc((100% - 880px) / 2));padding-right:max(20px, calc((100% - 880px) / 2))}
+  /* いちばん下のボタンがポップアップの下の辺にくっつかないよう、余白をあける */
+  .mbody > :last-child:not(.footbar){margin-bottom:28px}
   .mbody{overflow-y:auto;padding:0 20px;flex:1;min-height:0;overscroll-behavior:contain}
   /* ポップアップでは右上の×で閉じられるので、いちばん上の「戻る」は出さない */
   .mbody > .back:first-child{display:none}
@@ -501,6 +509,8 @@
     check:  SVG('<path d="M5 12l4 4 10-10"/>'),
     moveto: SVG('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13.5 10.5L16 13l-2.5 2.5"/>'),
     pen:    SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+    expand: SVG('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+    shrink: SVG('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
     close:  SVG('<path d="M6 6l12 12M18 6L6 18"/>'),
     plus:   SVG('<path d="M12 5v14M5 12h14"/>'),
     image:  SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>'),
@@ -558,17 +568,29 @@
   // ---------- ポップアップ（編集・新規作成・移動） ----------
   // うしろに元の画面を出したまま、上にポップアップを重ねる。中身はいつもの画面づくりをそのまま使う
   let modal = null;
-  function openModal(title, closeHash){
+  // fullHash があるとき（詳しい画面）は、左上の拡大ボタンで全画面のページに切り替える。
+  // ないとき（編集など）は、ポップアップをそのまま画面いっぱいに広げる
+  function openModal(title, closeHash, fullHash){
     closeModal();
     const el = document.createElement("div");
     el.className = "mroot";
     el.innerHTML = `<div class="mbackdrop"></div><div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-      <div class="mhead"><span>${esc(title)}</span><button type="button" class="mclose" aria-label="閉じる">${ICON.close}</button></div>
+      <div class="mhead"><button type="button" class="mexpand" aria-label="全画面で表示" title="全画面で表示">${ICON.expand}</button>
+        <span class="mtitle">${esc(title)}</span><button type="button" class="mclose" aria-label="閉じる">${ICON.close}</button></div>
       <div class="mbody"></div></div>`;
     document.body.appendChild(el);
     document.body.classList.add("modal-open");
-    // 閉じても書きかけの内容は残る（もう一度開くと続きから）
+    // 閉じても書きかけの内容は残る（もう一度開くと続きから）。まわりの暗いところを押しても閉じる
     el.querySelector(".mclose").onclick = () => { location.hash = closeHash; };
+    el.querySelector(".mbackdrop").onclick = () => { location.hash = closeHash; };
+    const ex = el.querySelector(".mexpand");
+    ex.onclick = () => {
+      if (fullHash) { location.hash = fullHash; return; }
+      const on = el.classList.toggle("full");
+      ex.innerHTML = on ? ICON.shrink : ICON.expand;
+      ex.setAttribute("aria-label", on ? "元の大きさに戻す" : "全画面で表示");
+      ex.title = ex.getAttribute("aria-label");
+    };
     modal = { el, closeHash };
     $app = el.querySelector(".mbody");
   }
@@ -621,7 +643,7 @@
   const saveOpen = () => store.set("gs_tree", JSON.stringify([...openSet]));
   // いま開いている画面が、どのフォルダ・資料のものか
   function currentTarget(){
-    const m = location.hash.match(/^#([fienm])-([\w-]+)$/);
+    const m = location.hash.match(/^#([fienmv])-([\w-]+)$/);
     if (!m || !data) return { folder:null, item:null, top: !location.hash || location.hash === "#top" };
     const id = m[2];
     if (folderMap()[id]) return { folder:id, item:null };
@@ -651,7 +673,7 @@
         h += itemsIn(f.id).map(it => {
           const c = cur.item === it.id;
           return `<div class="trow${c ? " cur" : ""}" style="--d:${depth + 1}"><span class="tog"></span>
-            <a class="tlink" href="#i-${esc(it.id)}" title="${esc(it.name)}"${c ? ' aria-current="page"' : ""}><span class="ti it">${itemIcon(it)}</span><span class="tn">${esc(it.name)}</span></a></div>`;
+            <a class="tlink" href="#v-${esc(it.id)}" title="${esc(it.name)}"${c ? ' aria-current="page"' : ""}><span class="ti it">${itemIcon(it)}</span><span class="tn">${esc(it.name)}</span></a></div>`;
         }).join("");
       }
       return h;
@@ -1061,6 +1083,7 @@
       const lf = lv && lv.match(/^f-([\w-]+)$/);
       // 直前のフォルダに入っている（その下の工種フォルダなどに入っている場合も含む）
       const inLast = lf && it && it.folderIds.some(fid => pathTo(fid).some(p => p.id === lf[1]));
+      if (lv === "v-" + id) { viewItem(id); return lv; }
       if (lv && (inLast || (lf && lf[1] === id) || (lv === "search" && searchQ && it))) {
         const y = window.scrollY;
         lf ? viewFolder(lf[1]) : viewSearch(searchQ);
@@ -1073,8 +1096,10 @@
       // 詳しい画面は、元の一覧の上にポップアップで出す
       const it = data.items.find(x => x.id === m[1]);
       if (!it) return go(null);
-      const back = behind(m[1]); openModal(ITEM_LABEL[it.type] || "詳しく見る", back); return viewItem(m[1]);
+      const back = behind(m[1]); openModal(ITEM_LABEL[it.type] || "詳しく見る", back, "v-" + m[1]); return viewItem(m[1]);
     }
+    // 全画面の詳しい画面（サイドバーから開いたとき、ポップアップの拡大ボタンを押したとき）
+    else if ((m = h.match(/^#v-([\w-]+)$/))) { lastView = "v-" + m[1]; viewItem(m[1]); }
     else if ((m = h.match(/^#e-([\w-]+)$/))) {
       // 詳しい画面から編集に進んだときは、閉じたら詳しい画面に戻る
       const fromDetail = prev === "#i-" + m[1];
