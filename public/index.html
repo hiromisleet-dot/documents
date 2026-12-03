@@ -767,7 +767,7 @@
     return `<div class="tablewrap"><table>
       <thead><tr><th>部材名</th><th style="text-align:right">定価</th><th>品番</th><th>種類</th><th>メーカー</th><th>改定日</th></tr></thead>
       <tbody>${list.map(r => `<tr>
-        <td><a href="#e-${esc(r.id)}" title="押すと編集できます">${esc(r.name)}</a></td><td class="num">${yen(r.price)}</td><td>${esc(r.partNo)}</td>
+        <td><a href="#i-${esc(r.id)}">${esc(r.name)}</a></td><td class="num">${yen(r.price)}</td><td>${esc(r.partNo)}</td>
         <td>${esc(r.category)}</td><td>${esc(r.maker)}</td><td>${esc(r.revised)}</td></tr>`).join("")}
       </tbody></table></div>`;
   }
