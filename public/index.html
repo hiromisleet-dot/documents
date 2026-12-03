@@ -607,7 +607,8 @@
     el.querySelector(".mbackdrop").onclick = () => { location.hash = closeHash; };
     const ex = el.querySelector(".mexpand");
     const expand = () => {
-      if (fullHash) { location.hash = fullHash; return; }
+      // 画面いっぱいのときは元の大きさに戻す。詳しい画面のボタンは全画面のページに切り替える
+      if (fullHash && !el.classList.contains("full")) { location.hash = fullHash; return; }
       const on = el.classList.toggle("full");
       ex.innerHTML = on ? ICON.shrink : ICON.expand;
       ex.setAttribute("aria-label", on ? "元の大きさに戻す" : "全画面で表示");
@@ -628,7 +629,7 @@
       box.style.transition = "height .26s cubic-bezier(.2,.8,.2,1), border-radius .26s";
       box.style.height = window.innerHeight + "px"; box.style.borderRadius = "0";
       setTimeout(() => {
-        if (fullHash) { el.dataset.dragged = "1"; location.hash = fullHash; return; }
+        // 伸びきったら、そのままポップアップを画面いっぱいにしておく（別の画面には切り替えない）
         el.classList.add("full"); clearInline();
         ex.innerHTML = ICON.shrink; ex.setAttribute("aria-label", "元の大きさに戻す"); ex.title = "元の大きさに戻す";
       }, 270);
