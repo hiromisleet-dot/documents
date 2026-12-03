@@ -9,12 +9,11 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#373530">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="技術資料">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
@@ -45,10 +44,19 @@
   a{color:inherit}
   button{font:inherit;color:inherit}
   .wrap{max-width:880px;margin:0 auto;padding-block:0 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--hdr)}
 
   /* ヘッダー */
-  header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+  /* ヘッダーはNotionの黒（#373530）に白抜きの文字。スマホもPCも同じ */
+  :root{--hdr:#373530}
+  header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--hdr);border-bottom:1px solid var(--hdr);color:#fff}
+  header .bar{cursor:pointer}
+  header .brand{color:#fff}
+  header .brand small{color:rgba(255,255,255,.7)}
+  header .search input{background:#fff;color:#37352f;border-color:#fff;cursor:text}
+  header .search input::placeholder{color:#8b8984}
+  header .iconbtn{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
+  header .iconbtn:hover{background:rgba(255,255,255,.12)}
   .bar{max-width:880px;margin:0 auto;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:12px}
   .brand{font-weight:700;font-size:18px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:8px;margin-right:4px}
   .brand .blogo{width:34px;height:34px;flex:none;display:grid}
@@ -510,6 +518,11 @@
       e.preventDefault();
       const v = e.target.q.value.trim();
       searchQ = v; if (location.hash === "#search") route(); else location.hash = v ? "search" : "top";
+    };
+    // ヘッダーの何もないところをタップしても更新する（検索欄・ボタン・アプリ名はそれぞれの動きのまま）
+    $app.querySelector("header .bar").onclick = (e) => {
+      if (e.target.closest("input, form, button, a, [data-home]")) return;
+      $app.querySelector("[data-reload]").click();
     };
     $app.querySelector("[data-reload]").onclick = async () => {
       $app.querySelector("main").innerHTML = '<div class="loading">最新の内容を読み込んでいます…</div>';
