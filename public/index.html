@@ -308,6 +308,24 @@
   .mroot.closing .mbackdrop{animation:mFadeOut .24s ease both}
   .mroot.closing .mbox{animation:mPopOut .24s ease-in both}
   .mroot.instant .mbackdrop,.mroot.instant .mbox{animation:none}
+  /* 「ダウンロードしますか？」の確認。ほかのポップアップより上に出す */
+  .dlroot{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px}
+  .dlback{position:absolute;inset:0;background:rgba(25,23,20,.5);animation:mFadeIn .2s ease both}
+  .dlbox{position:relative;background:var(--bg);border-radius:16px;width:min(420px,100%);padding:22px 20px 20px;
+    box-shadow:0 20px 60px rgba(0,0,0,.28);animation:mPopIn .24s cubic-bezier(.2,.8,.2,1) both}
+  .dlroot.closing .dlback{animation:mFadeOut .2s ease both}
+  .dlroot.closing .dlbox{animation:mPopOut .2s ease-in both}
+  .dlt{font-weight:700;font-size:17px;margin:0 0 8px}
+  .dln{font-weight:600;margin:0 0 8px;overflow-wrap:anywhere}
+  .dls{color:var(--sub);font-size:13px;margin:0 0 18px;line-height:1.6}
+  .dlbtns{display:flex;gap:10px;justify-content:flex-end}
+  .dlbtns .btn{min-height:48px}
+  @media (max-width:600px){
+    .dlroot{padding:0;align-items:flex-end}
+    .dlbox{width:100%;border-radius:16px 16px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));animation-name:mSheetIn}
+    .dlroot.closing .dlbox{animation-name:mSheetOut}
+    .dlbtns .btn{flex:1;justify-content:center}
+  }
   .mroot{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
   .mbackdrop{position:absolute;inset:0;background:rgba(25,23,20,.5)}
   .mbox{position:relative;background:var(--bg);border-radius:16px;width:min(760px,100%);max-height:calc(100dvh - 48px);
@@ -917,7 +935,7 @@
       </div>
       ${d.body ? `<p>${esc(d.body)}</p>` : ""}
       <div class="actions">
-        ${u ? `<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener">開く</a>` : ""}
+        ${u ? `<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, d.name)}>開く</a>` : ""}
         ${fs.map(f => `<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${ICON.file}${esc(f.name)}</a>`).join("")}
         <a class="more" href="#i-${esc(d.id)}">詳しく見る${ICON.next}</a>
       </div>
@@ -1077,6 +1095,32 @@
     const g = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{20,})/);
     return g ? `https://drive.google.com/uc?export=download&id=${g[1]}` : u;
   }
+  // ダウンロードになるリンクには印を付け、押したら「ダウンロードしますか？」を出す
+  const dlAttr = (u, name) => openUrl(u) !== u ? ` data-dl="${esc(name || "資料")}"` : "";
+  function askDownload(name, url){
+    document.querySelector(".dlroot")?.remove();
+    const el = document.createElement("div");
+    el.className = "dlroot";
+    el.innerHTML = `<div class="dlback"></div><div class="dlbox" role="alertdialog" aria-modal="true" aria-labelledby="dl-t">
+      <p id="dl-t" class="dlt">ダウンロードしますか？</p>
+      <p class="dln">${esc(name)}</p>
+      <p class="dls">端末にファイルが保存されます。保存したファイルを書き換えても、もとのファイルは変わりません。</p>
+      <div class="dlbtns"><button type="button" class="btn ghost" data-dl-no>やめる</button>
+        <button type="button" class="btn" data-dl-yes>${ICON.file}ダウンロードする</button></div></div>`;
+    document.body.appendChild(el);
+    const close = () => { el.classList.add("closing"); setTimeout(() => el.remove(), 200); };
+    el.querySelector(".dlback").onclick = close;
+    el.querySelector("[data-dl-no]").onclick = close;
+    el.querySelector("[data-dl-yes]").onclick = () => { window.open(url, "_blank", "noopener"); close(); };
+    el.querySelector("[data-dl-yes]").focus();
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[data-dl]");
+    if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    askDownload(a.dataset.dl, a.href);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelector(".dlroot")?.querySelector("[data-dl-no]")?.click(); });
   function linkButton(u, label, icon){
     return `<div class="linkbtn"><a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">${icon || ICON.link}${esc(label)}</a></div>`;
   }
@@ -1173,7 +1217,7 @@
     const u = safeUrl(it.url);
     const actions = [];
     if (it.type === "video") actions.push(u ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${ICON.play}動画を見る</a>` : `<span class="btn" aria-disabled="true">動画は準備中です</span>`);
-    if (it.type === "doc" && u) actions.push(`<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener">開く</a>`);
+    if (it.type === "doc" && u) actions.push(`<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, it.name)}>開く</a>`);
     (it.files || []).filter(f => safeUrl(f.url)).forEach(f => actions.push(`<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${ICON.file}${esc(f.name)}</a>`));
     const imgs = (it.images || []).filter(i => safeUrl(i.url));
     shell(`<nav class="crumbs"><a href="#top">${esc(cfg.TITLE || "技術資料")}</a>${crumbs.map(c =>
