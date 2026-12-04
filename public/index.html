@@ -917,7 +917,7 @@
       </div>
       ${d.body ? `<p>${esc(d.body)}</p>` : ""}
       <div class="actions">
-        ${u ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">開く</a>` : ""}
+        ${u ? `<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener">開く</a>` : ""}
         ${fs.map(f => `<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${ICON.file}${esc(f.name)}</a>`).join("")}
         <a class="more" href="#i-${esc(d.id)}">詳しく見る${ICON.next}</a>
       </div>
@@ -1070,6 +1070,13 @@
     if (g) return `https://drive.google.com/file/d/${g[1]}/preview`;
     return "";
   }
+  // 資料の「開く」：Googleドライブに置いたファイル（Excelの雛形など）は、プレビュー画面を通さず
+  // そのままダウンロードする。パソコンはそのままExcelで開け、iPhoneはプレビューから「Excelで開く」
+  // GoogleドキュメントやスプレッドシートのURL（docs.google.com）はそのまま開く
+  function openUrl(u){
+    const g = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{20,})/);
+    return g ? `https://drive.google.com/uc?export=download&id=${g[1]}` : u;
+  }
   function linkButton(u, label, icon){
     return `<div class="linkbtn"><a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">${icon || ICON.link}${esc(label)}</a></div>`;
   }
@@ -1166,7 +1173,7 @@
     const u = safeUrl(it.url);
     const actions = [];
     if (it.type === "video") actions.push(u ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${ICON.play}動画を見る</a>` : `<span class="btn" aria-disabled="true">動画は準備中です</span>`);
-    if (it.type === "doc" && u) actions.push(`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">開く</a>`);
+    if (it.type === "doc" && u) actions.push(`<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener">開く</a>`);
     (it.files || []).filter(f => safeUrl(f.url)).forEach(f => actions.push(`<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${ICON.file}${esc(f.name)}</a>`));
     const imgs = (it.images || []).filter(i => safeUrl(i.url));
     shell(`<nav class="crumbs"><a href="#top">${esc(cfg.TITLE || "技術資料")}</a>${crumbs.map(c =>
