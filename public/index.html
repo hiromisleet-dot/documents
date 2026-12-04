@@ -318,13 +318,17 @@
   .dlt{font-weight:700;font-size:17px;margin:0 0 8px}
   .dln{font-weight:600;margin:0 0 8px;overflow-wrap:anywhere}
   .dls{color:var(--sub);font-size:13px;margin:0 0 18px;line-height:1.6}
-  .dlbtns{display:flex;gap:10px;justify-content:flex-end}
+  .dlbtns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  .fpreview{margin:14px 0}
+  .fpl{font-size:12px;color:var(--sub);margin-bottom:6px}
+  .fpreview iframe{display:block;width:100%;height:min(70dvh,640px);border:1px solid var(--line);border-radius:12px;background:#fff}
   .dlbtns .btn{min-height:48px}
   @media (max-width:600px){
     .dlroot{padding:0;align-items:flex-end}
     .dlbox{width:100%;border-radius:16px 16px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));animation-name:mSheetIn}
     .dlroot.closing .dlbox{animation-name:mSheetOut}
-    .dlbtns .btn{flex:1;justify-content:center}
+    .dlbtns{flex-direction:column-reverse}
+    .dlbtns .btn{width:100%;justify-content:center}
   }
   .mroot{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
   .mbackdrop{position:absolute;inset:0;background:rgba(25,23,20,.5)}
@@ -935,7 +939,7 @@
       </div>
       ${d.body ? `<p>${esc(d.body)}</p>` : ""}
       <div class="actions">
-        ${u ? `<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, d.name)}>開く</a>` : ""}
+        ${u ? `<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, d.name, d.id)}>開く</a>` : ""}
         ${fs.map(f => `<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${ICON.file}${esc(f.name)}</a>`).join("")}
         <a class="more" href="#i-${esc(d.id)}">詳しく見る${ICON.next}</a>
       </div>
@@ -1096,9 +1100,17 @@
     return g ? `https://drive.google.com/uc?export=download&id=${g[1]}` : u;
   }
   // ダウンロードになるリンクには印を付け、押したら「ダウンロードしますか？」を出す
-  const dlAttr = (u, name) => openUrl(u) !== u ? ` data-dl="${esc(name || "資料")}"` : "";
-  function askDownload(name, url){
+  const dlAttr = (u, name, id) => openUrl(u) !== u ? ` data-dl="${esc(name || "資料")}" data-dl-id="${esc(id || "")}"` : "";
+  // Googleドライブのファイルは、ダウンロードの前にドライブのプレビューで中身を見られる（見るだけ）
+  function previewUrl(u){
+    const g = String(u || "").match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{20,})/);
+    return g ? `https://drive.google.com/file/d/${g[1]}/preview` : "";
+  }
+  function askDownload(name, url, id){
     document.querySelector(".dlroot")?.remove();
+    // 詳しい画面を開いているときは、もう中身が見えているので「中身を見る」は出さない
+    const here = location.hash.replace(/^#/, "");
+    const showPeek = !!id && here !== "i-" + id && here !== "v-" + id;
     const el = document.createElement("div");
     el.className = "dlroot";
     el.innerHTML = `<div class="dlback"></div><div class="dlbox" role="alertdialog" aria-modal="true" aria-labelledby="dl-t">
@@ -1106,19 +1118,22 @@
       <p class="dln">${esc(name)}</p>
       <p class="dls">端末にファイルが保存されます。保存したファイルを書き換えても、もとのファイルは変わりません。</p>
       <div class="dlbtns"><button type="button" class="btn ghost" data-dl-no>やめる</button>
+        ${showPeek ? `<button type="button" class="btn ghost" data-dl-peek>中身を見る</button>` : ""}
         <button type="button" class="btn" data-dl-yes>${ICON.file}ダウンロードする</button></div></div>`;
     document.body.appendChild(el);
     const close = () => { el.classList.add("closing"); setTimeout(() => el.remove(), 200); };
     el.querySelector(".dlback").onclick = close;
     el.querySelector("[data-dl-no]").onclick = close;
     el.querySelector("[data-dl-yes]").onclick = () => { window.open(url, "_blank", "noopener"); close(); };
+    const peek = el.querySelector("[data-dl-peek]");
+    if (peek) peek.onclick = () => { el.remove(); location.hash = "i-" + id; };
     el.querySelector("[data-dl-yes]").focus();
   }
   document.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest("a[data-dl]");
     if (!a) return;
     e.preventDefault(); e.stopPropagation();
-    askDownload(a.dataset.dl, a.href);
+    askDownload(a.dataset.dl, a.href, a.dataset.dlId);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelector(".dlroot")?.querySelector("[data-dl-no]")?.click(); });
   function linkButton(u, label, icon){
@@ -1217,7 +1232,7 @@
     const u = safeUrl(it.url);
     const actions = [];
     if (it.type === "video") actions.push(u ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${ICON.play}動画を見る</a>` : `<span class="btn" aria-disabled="true">動画は準備中です</span>`);
-    if (it.type === "doc" && u) actions.push(`<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, it.name)}>開く</a>`);
+    if (it.type === "doc" && u) actions.push(`<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, it.name, it.id)}>${previewUrl(u) ? ICON.file + "ダウンロード" : "開く"}</a>`);
     (it.files || []).filter(f => safeUrl(f.url)).forEach(f => actions.push(`<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${ICON.file}${esc(f.name)}</a>`));
     const imgs = (it.images || []).filter(i => safeUrl(i.url));
     shell(`<nav class="crumbs"><a href="#top">${esc(cfg.TITLE || "技術資料")}</a>${crumbs.map(c =>
@@ -1229,6 +1244,9 @@
       ${facts.length ? `<dl class="facts">${facts.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : ""}
       ${it.type === "video" && u && videoEmbed(u) && !DEMO
         ? `<div class="body slim"><div class="video"><iframe src="${esc(videoEmbed(u))}" title="${esc(it.name)}" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div></div>` : ""}
+      ${it.type === "doc" && previewUrl(u) && !DEMO
+        ? `<div class="fpreview"><div class="fpl">中身の確認（見るだけです。書き換えるときはダウンロードしてください）</div>
+            <iframe src="${esc(previewUrl(u))}" title="${esc(it.name)}の中身" loading="lazy"></iframe></div>` : ""}
       ${actions.length ? `<div class="actions">${actions.join("")}</div>` : ""}
       ${imgs.length ? `<div class="imgs">${imgs.map(i => `<img data-zoom src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy">`).join("")}</div>` : ""}
       ${it.body ? `<p class="desc" style="color:var(--ink)">${esc(it.body)}</p>` : ""}
