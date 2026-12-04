@@ -159,6 +159,9 @@
   .item{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
   .item .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .item .ttl{font-weight:700;font-size:16px;flex:1;min-width:0}
+  .doccard .top{flex-wrap:nowrap}
+  .doccard .dbtn{flex:none;margin-left:auto}
+  @media (max-width:600px){ .doccard .dbtn{padding-left:14px;padding-right:14px} }
   .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue);white-space:nowrap}
   .tag.g{background:var(--green-soft);color:var(--green)}
   .tag.m{background:var(--folder-soft);color:var(--folder)}
@@ -936,17 +939,17 @@
   function docHtml(d){
     const u = safeUrl(d.url);
     const fs = (d.files || []).filter(f => safeUrl(f.url));
-    return `<div class="item" data-open="${esc(d.id)}"><div class="top">
+    // 詳しい画面はカードを押せば開くので「詳しく見る」は出さない。ダウンロード（または開く）はタイトルの行の右はし
+    const act = !u ? "" : previewUrl(u)
+      ? `<a class="btn dbtn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, d.name, d.id)}>${ICON.file}ダウンロード</a>`
+      : `<a class="btn dbtn" href="${esc(u)}" target="_blank" rel="noopener">開く</a>`;
+    return `<div class="item doccard" data-open="${esc(d.id)}"><div class="top">
         <div class="ttl"><a href="#i-${esc(d.id)}">${esc(d.name)}</a></div>
         ${d.maker ? `<span class="tag m">${esc(d.maker)}</span>` : ""}
+        ${act}
       </div>
       ${d.body ? `<p>${esc(d.body)}</p>` : ""}
-      <div class="actions">
-        ${u && !previewUrl(u) ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">開く</a>` : ""}
-        ${fs.map(f => `<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${ICON.file}${esc(f.name)}</a>`).join("")}
-        <a class="more" href="#i-${esc(d.id)}">詳しく見る${ICON.next}</a>
-        ${u && previewUrl(u) ? `<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, d.name, d.id)}>${ICON.file}ダウンロード</a>` : ""}
-      </div>
+      ${fs.length ? `<div class="actions">${fs.map(f => `<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${ICON.file}${esc(f.name)}</a>`).join("")}</div>` : ""}
     </div>`;
   }
   // 協力会社の「色」（Notionの選択肢と同じ名前）
