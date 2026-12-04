@@ -493,6 +493,9 @@
     const makers = ["ニッタン","パナソニック","ホーチキ","能美"].map((n, i) => ({ id:"m" + i, name:n, order:(i + 1) * 1000 }));
     const G = { v:"現場・技術", p:"現場・技術", pr:"現場・技術", tp:"書類・手続き", pa:"取引先" };
     folders.forEach(x => { if (G[x.id]) x.group = G[x.id]; });
+    [["【ダミー】見積書（雛形）"],["【ダミー】有給休暇届（雛形）"]]
+      .forEach(([n],i) => items.push({ id:"t"+i, type:"doc", name:n, folderIds:["tp"], order:i,
+        url:"https://drive.google.com/file/d/1PROpAHPOCXAUhU_bjCzY-uQmCahZzBnq/view?usp=sharing", body:"", files:[] }));
     return { updatedAt:new Date().toISOString(), folders, items, makers, partnerEnabled:true };
   })();
 
@@ -939,9 +942,10 @@
       </div>
       ${d.body ? `<p>${esc(d.body)}</p>` : ""}
       <div class="actions">
-        ${u ? `<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, d.name, d.id)}>開く</a>` : ""}
+        ${u && !previewUrl(u) ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">開く</a>` : ""}
         ${fs.map(f => `<a class="btn ghost" href="${esc(f.url)}" target="_blank" rel="noopener">${ICON.file}${esc(f.name)}</a>`).join("")}
         <a class="more" href="#i-${esc(d.id)}">詳しく見る${ICON.next}</a>
+        ${u && previewUrl(u) ? `<a class="btn" href="${esc(openUrl(u))}" target="_blank" rel="noopener"${dlAttr(u, d.name, d.id)}>${ICON.file}ダウンロード</a>` : ""}
       </div>
     </div>`;
   }
