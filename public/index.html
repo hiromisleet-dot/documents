@@ -125,9 +125,10 @@
   .frow .fi{width:38px;height:38px;border-radius:9px;background:var(--folder-soft);color:var(--folder);display:grid;place-items:center;flex:none}
   .frow .fi svg{width:20px;height:20px}
   .frow .fi img{width:22px;height:22px}
-  .frow .fn{flex:1;min-width:0;display:flex;flex-direction:column}
-  .frow .nm{font-weight:700;font-size:16px;overflow-wrap:anywhere}
-  .frow .ct{font-size:12px;color:var(--sub)}
+  /* フォルダの行は1行：「名前（2件）」。名前が長いときは…で省略し、件数は必ず見せる */
+  .frow .fn{flex:1;min-width:0;display:flex;align-items:baseline;gap:4px}
+  .frow .nm{font-weight:700;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .frow .ct{font-size:12px;color:var(--sub);flex:none;white-space:nowrap}
   .frow .chev{color:var(--sub);flex:none;display:grid}
   .frow .chev svg{width:18px;height:18px}
   /* 資料 */
@@ -161,7 +162,13 @@
   .item .ttl{font-weight:700;font-size:16px;flex:1;min-width:0}
   .doccard .top{flex-wrap:nowrap}
   .doccard .dbtn{flex:none;margin-left:auto}
-  @media (max-width:600px){ .doccard .dbtn{padding-left:14px;padding-right:14px} }
+  /* 動画のカード：タイトルは1行（はみ出したら…）、メーカーと型はタイトルの下の行にタグで */
+  .vcard .top{flex-wrap:nowrap}
+  .vcard .ttl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vcard .vtags{display:flex;gap:6px;margin-top:8px;overflow:hidden;white-space:nowrap}
+  .vcard .vtags .tag{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:600px){ .doccard .dbtn,.vcard .dbtn{padding-left:14px;padding-right:14px} }
+  .vcard .dbtn{flex:none;margin-left:auto}
   .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue);white-space:nowrap}
   .tag.g{background:var(--green-soft);color:var(--green)}
   .tag.m{background:var(--folder-soft);color:var(--folder)}
@@ -270,6 +277,8 @@
     background:var(--panel);color:var(--ink);font:inherit;font-size:16px}
   .field textarea{min-height:84px;resize:vertical;line-height:1.6}
   .field input:focus,.field textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  /* スマホで入力欄を押したときに画面が拡大されないよう、入力欄の文字は16px以上にする（iPhoneは16px未満だと拡大する） */
+  input:not([type=file]):not([type=radio]):not([type=checkbox]),select,textarea{font-size:max(16px,1em) !important}
   .field .hint{font-size:12px;color:var(--sub)}
   .eblock{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
   .eblock.removed{opacity:.55;border-style:dashed}
@@ -341,14 +350,53 @@
     border-bottom:1px solid var(--line);font-weight:700;font-size:16px;flex:none}
   .mclose{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
     display:grid;place-items:center;cursor:pointer;flex:none}
-  .mclose svg,.mexpand svg{width:18px;height:18px}
+  .mclose svg{width:18px;height:18px}
   .mgrab,.mhead{touch-action:none}
   .mgrab{display:none;justify-content:center;padding:8px 0 0;cursor:grab;flex:none}
   .mgrab span{width:40px;height:5px;border-radius:3px;background:var(--line)}
   @media (max-width:600px){ .mgrab{display:flex} .mroot.full .mgrab{display:none} }
-  .mexpand{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
-    display:grid;place-items:center;cursor:pointer;flex:none}
-  .mhead .mtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mhead .mtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    background:var(--line);border-radius:10px;min-height:44px;line-height:44px;padding:0 14px;text-align:center}
+  .mhead{position:relative;z-index:3}
+  /* 資料の画面の右上のメニュー（編集・移動・Notionで開く） */
+  .menuwrap{position:relative;flex:none}
+  .menubtn{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    display:grid;place-items:center;cursor:pointer}
+  .menubtn svg{width:20px;height:20px}
+  .menupop{position:absolute;right:0;top:calc(100% + 6px);min-width:220px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;z-index:20;display:flex;flex-direction:column;font-weight:400}
+  .menupop[hidden]{display:none}
+  .menupop button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border:0;border-radius:8px;background:none;
+    color:var(--ink);font:inherit;font-size:15px;cursor:pointer;text-align:left;white-space:nowrap}
+  .menupop button:hover{background:var(--bg)}
+  .menupop button svg{width:18px;height:18px;color:var(--sub)}
+  .toprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  /* 一覧の上の右横：並べ替えと絞り込み */
+  .listbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 -4px}
+  .listbar .cnt{font-size:13px;color:var(--sub);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .listbar .lbtns{display:flex;gap:8px;flex:none}
+  .listbar .lbtns .menupop{min-width:200px}
+  .lbtn{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .lbtn svg{width:16px;height:16px}
+  .lbtn.on{border-color:var(--folder);color:var(--folder);background:var(--folder-soft)}
+  .menupop button.sel{color:var(--folder);font-weight:700}
+  .menupop .fgrp{font-size:12px;color:var(--sub);padding:8px 12px 2px}
+  .menupop .fchips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px 8px}
+  .menupop .fchips button{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+  .menupop .fchips button.sel{border-color:var(--folder);background:var(--folder-soft)}
+  .menupop .fclear{justify-content:center;color:var(--accent);font-size:14px;min-height:40px}
+  /* 動画のアップロード */
+  .vpick{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .vpick label{min-height:44px;padding:0 14px;border-radius:12px;border:1px dashed var(--line);background:var(--panel);color:var(--ink);
+    font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .vpick label svg{width:18px;height:18px}
+  .vpick input[type=file]{display:none}
+  .upbox{display:flex;flex-direction:column;gap:6px;font-size:14px}
+  .upbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+  .upbar i{display:block;height:100%;width:0;background:var(--folder);transition:width .2s}
+  .upbox .ok{color:var(--green)}
+  .upbox .ng{color:var(--accent)}
   .mroot.full{padding:0}
   .mroot.full .mbox{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;padding-top:env(safe-area-inset-top,0px)}
   .mroot.full .mbody{padding-left:max(20px, calc((100% - 880px) / 2));padding-right:max(20px, calc((100% - 880px) / 2))}
@@ -584,6 +632,12 @@
     down:   SVG('<path d="M5 9l7 7 7-7"/>'),
     home:   SVG('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>'),
     reload: SVG('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
+    camera: SVG('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+    movie:  SVG('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/>'),
+    menu:   SVG('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    sort:   SVG('<path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/>'),
+    filter: SVG('<path d="M4 5h16l-6 7v6l-4 2v-8z"/>'),
+    notion: SVG('<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
   };
   const MAKERS = ["ニッタン","パナソニック","ホーチキ","能美"];
   const iconFor = (name) => {
@@ -623,31 +677,20 @@
   // ---------- ポップアップ（編集・新規作成・移動） ----------
   // うしろに元の画面を出したまま、上にポップアップを重ねる。中身はいつもの画面づくりをそのまま使う
   let modal = null;
-  // fullHash があるとき（詳しい画面）は、左上の拡大ボタンで全画面のページに切り替える。
-  // ないとき（編集など）は、ポップアップをそのまま画面いっぱいに広げる
+  // 画面いっぱいにするときは、上の帯を指で上へスライドする（左上の拡大ボタンは使わない）
   function openModal(title, closeHash, fullHash){
     closeModal();
     const el = document.createElement("div");
     el.className = "mroot";
     el.innerHTML = `<div class="mbackdrop"></div><div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="mgrab" aria-hidden="true"><span></span></div>
-      <div class="mhead"><button type="button" class="mexpand" aria-label="全画面で表示" title="全画面で表示">${ICON.expand}</button>
-        <span class="mtitle">${esc(title)}</span><button type="button" class="mclose" aria-label="閉じる">${ICON.close}</button></div>
+      <div class="mhead"><span class="mtitle">${esc(title)}</span><button type="button" class="mclose" aria-label="閉じる">${ICON.close}</button></div>
       <div class="mbody"></div></div>`;
     document.body.appendChild(el);
     document.body.classList.add("modal-open");
     // 閉じても書きかけの内容は残る（もう一度開くと続きから）。まわりの暗いところを押しても閉じる
     el.querySelector(".mclose").onclick = () => { location.hash = closeHash; };
     el.querySelector(".mbackdrop").onclick = () => { location.hash = closeHash; };
-    const ex = el.querySelector(".mexpand");
-    const expand = () => {
-      // 左上のボタンも、上へのスライドと同じく、ポップアップのまま画面いっぱいに広げる／元に戻す
-      const on = el.classList.toggle("full");
-      ex.innerHTML = on ? ICON.shrink : ICON.expand;
-      ex.setAttribute("aria-label", on ? "元の大きさに戻す" : "全画面で表示");
-      ex.title = ex.getAttribute("aria-label");
-    };
-    ex.onclick = expand;
     // 上の帯（つまみ・見出し）を指でスライド：上へ＝全画面、下へ＝閉じて前の画面に戻る
     const box = el.querySelector(".mbox"), bd = el.querySelector(".mbackdrop");
     let y0 = null, dy = 0, t0 = 0, h0 = 0;
@@ -664,11 +707,10 @@
       setTimeout(() => {
         // 伸びきったら、そのままポップアップを画面いっぱいにしておく（別の画面には切り替えない）
         el.classList.add("full"); clearInline();
-        ex.innerHTML = ICON.shrink; ex.setAttribute("aria-label", "元の大きさに戻す"); ex.title = "元の大きさに戻す";
       }, 270);
     };
     const onDown = (e) => {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button, .menuwrap")) return;
       y0 = e.clientY; dy = 0; t0 = Date.now(); h0 = box.getBoundingClientRect().height;
       box.style.animation = "none"; bd.style.animation = "none"; box.style.transition = "none";
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -894,11 +936,11 @@
     if (!list.length) return "";
     // フォルダは縦のリストで並べる（1行＝1フォルダ、右端の矢印で次へ）
     return `<div class="flist">${list.map(f => {
-      const n = countDeep(f.id), sub = children(f.id).length;
-      const meta = [sub ? sub + "フォルダ" : "", n ? n + "件の資料" : (sub ? "" : "まだ資料がありません")].filter(Boolean).join("・");
+      const n = countDeep(f.id);
+      const meta = `（${n}件）`; // 下のフォルダに入っている資料も数える
       return `<a class="frow" href="#f-${esc(f.id)}">
         <span class="fi">${iconHtml(f.icon, f.name)}</span>
-        <span class="fn"><span class="nm">${esc(f.name)}</span><span class="ct">${meta}</span></span>
+        <span class="fn" title="${esc(f.name)}"><span class="nm">${esc(f.name)}</span><span class="ct">${meta}</span></span>
         <span class="chev">${ICON.next}</span>
       </a>`;
     }).join("")}</div>`;
@@ -906,15 +948,14 @@
 
   function videoHtml(v){
     const u = safeUrl(v.url);
-    return `<div class="item" data-open="${esc(v.id)}"><div class="top">
-        <div class="ttl"><a href="#i-${esc(v.id)}">${esc(v.name)}</a></div>
-        ${v.maker ? `<span class="tag m">${esc(v.maker)}</span>` : ""}
-        ${v.model ? `<span class="tag">${esc(v.model)}</span>` : ""}
+    // カードを押せば詳しい画面が開くので「詳しく見る」と「動画は準備中です」は出さない
+    const tags = [v.maker ? `<span class="tag m">${esc(v.maker)}</span>` : "", v.model ? `<span class="tag">${esc(v.model)}</span>` : ""].join("");
+    return `<div class="item vcard" data-open="${esc(v.id)}"><div class="top">
+        <div class="ttl" title="${esc(v.name)}"><a href="#i-${esc(v.id)}">${esc(v.name)}</a></div>
+        ${u ? `<a class="btn dbtn" href="${esc(u)}" target="_blank" rel="noopener">${ICON.play}動画を見る</a>` : ""}
       </div>
+      ${tags ? `<div class="vtags">${tags}</div>` : ""}
       ${v.note ? `<p>${esc(v.note)}</p>` : ""}
-      <div class="actions">${u
-        ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${ICON.play}動画を見る</a>`
-        : `<span class="btn" aria-disabled="true">動画は準備中です</span>`}<a class="more" href="#i-${esc(v.id)}">詳しく見る${ICON.next}</a></div>
     </div>`;
   }
   function partHtml(p){
@@ -1032,9 +1073,14 @@
          <div data-body></div>`
       : `<p class="desc" style="margin-top:22px">見たい項目を選んでください。</p>`;
     const partnerMode = f && isPartnerParent(id);
+    // 資料が2件以上あるときは、一覧の上の右横に「並べ替え」「絞り込み」を出す
+    if (listView.folder !== id) { listView.folder = id; listView.filters = {}; }
+    const withBar = !partnerMode && its.length >= 2;
+    const shown = withBar ? applyListView(its) : its;
     const body = (partnerMode ? partnerSections(id) : f ? folderCards(subs)
       : topGroups().map(g => (g.name ? `<div class="section gsec">${esc(g.name)}</div>` : (topGroups().length > 1 ? '<div class="section gsec">その他</div>' : "")) + folderCards(g.list)).join(""))
-      + itemsHtml(its);
+      + (withBar ? listBarHtml(its, shown) : "")
+      + (withBar && !shown.length ? '<div class="empty">条件に合う資料がありません。絞り込みを変えてください。</div>' : itemsHtml(shown));
     shell(head + (body || `<div class="empty">このフォルダにはまだ何も入っていません。</div>`)
       + `<div class="editbar" style="gap:8px;flex-wrap:wrap">${f ? `<button class="minibtn" data-move>${ICON.moveto}このフォルダを移す</button>` : ""}<button class="minibtn" data-new>${ICON.plus}${f ? "このフォルダに追加する" : "フォルダを追加する"}</button></div>`
       + `<div class="notice">最終読み込み：${new Date(data.updatedAt).toLocaleString("ja-JP")}</div>`);
@@ -1045,7 +1091,74 @@
     const mvb = $app.querySelector("[data-move]"); if (mvb) mvb.onclick = () => { location.hash = "m-" + id; };
     $app.querySelectorAll("[data-jump]").forEach(bt => bt.onclick = () => jumpTo(bt.dataset.jump, true));
     if (jump) requestAnimationFrame(() => jumpTo(jump, false));
+    if (withBar) bindListBar($app, () => { const y = window.scrollY; viewFolder(id); window.scrollTo(0, y); });
     bindCards($app);
+  }
+
+  // ---------- 並べ替え・絞り込み（フォルダの中の資料の一覧） ----------
+  // 並べ替えはフォルダを移っても残す。絞り込みはフォルダごとに外す（選べる値がフォルダで違うため）
+  const listView = { sort: "order", filters: {}, folder: undefined };
+  const SORTS = [["order","表示順"],["name","名前順（あ→ん）"],["name-r","名前順（ん→あ）"],["new","更新が新しい順"],["old","更新が古い順"]];
+  const FILTER_KEYS = [["type","種類", i => ITEM_LABEL[i.type] || ""],["maker","メーカー", i => i.maker || ""],["model","型", i => i.model || ""],["category","部材種類", i => i.category || ""]];
+  function filterOptions(list){
+    return FILTER_KEYS.map(([key, label, get]) => {
+      const vals = [...new Set(list.flatMap(i => String(get(i)).split("・")).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
+      return { key, label, get, vals };
+    }).filter(g => g.vals.length >= 2);
+  }
+  function applyListView(list){
+    const fs = listView.filters;
+    let out = list.filter(i => FILTER_KEYS.every(([key, , get]) => {
+      const want = fs[key]; if (!want || !want.length) return true;
+      const have = String(get(i)).split("・");
+      return want.some(w => have.includes(w));
+    }));
+    const byName = (a, b) => String(a.name).localeCompare(b.name, "ja", { numeric: true });
+    const s = listView.sort;
+    if (s === "name") out = out.slice().sort(byName);
+    else if (s === "name-r") out = out.slice().sort((a, b) => byName(b, a));
+    else if (s === "new") out = out.slice().sort((a, b) => String(b.edited || "").localeCompare(String(a.edited || "")) || byName(a, b));
+    else if (s === "old") out = out.slice().sort((a, b) => String(a.edited || "").localeCompare(String(b.edited || "")) || byName(a, b));
+    return out;
+  }
+  function listBarHtml(all, shown){
+    const groups = filterOptions(all);
+    const nOn = Object.values(listView.filters).reduce((n, v) => n + (v ? v.length : 0), 0);
+    const sortLabel = (SORTS.find(x => x[0] === listView.sort) || SORTS[0])[1];
+    const picked = Object.values(listView.filters).flat().filter(Boolean);
+    return `<div class="listbar"><span class="cnt">${shown.length === all.length ? `${all.length}件` : `${shown.length}件／${all.length}件`}${picked.length ? "　絞り込み：" + picked.map(esc).join("・") : ""}</span>
+      <div class="lbtns">
+        <div class="menuwrap"><button type="button" class="lbtn${listView.sort !== "order" ? " on" : ""}" data-lmenu aria-haspopup="true" aria-expanded="false" title="並べ替え：${esc(sortLabel)}">${ICON.sort}並べ替え</button>
+          <div class="menupop" role="menu" hidden>${SORTS.map(([k, l]) => `<button type="button" role="menuitemradio" aria-checked="${k === listView.sort}" class="${k === listView.sort ? "sel" : ""}" data-sort="${k}">${k === listView.sort ? ICON.check : '<svg width="18" height="18"></svg>'}${esc(l)}</button>`).join("")}</div></div>
+        ${groups.length ? `<div class="menuwrap"><button type="button" class="lbtn${nOn ? " on" : ""}" data-lmenu aria-haspopup="true" aria-expanded="false">${ICON.filter}絞り込み${nOn ? `（${nOn}）` : ""}</button>
+          <div class="menupop" role="menu" hidden>${groups.map(g => `<div class="fgrp">${esc(g.label)}</div><div class="fchips">${g.vals.map(v => {
+            const on = (listView.filters[g.key] || []).includes(v);
+            return `<button type="button" aria-pressed="${on}" class="${on ? "sel" : ""}" data-fkey="${esc(g.key)}" data-fval="${esc(v)}">${esc(v)}</button>`; }).join("")}</div>`).join("")}
+            ${nOn ? '<button type="button" class="fclear" data-fclear>絞り込みを外す</button>' : ""}</div></div>` : ""}
+      </div></div>`;
+  }
+  function bindListBar(root, rerender){
+    let reopen = null;
+    root.querySelectorAll(".listbar [data-lmenu]").forEach((btn, idx) => {
+      const pop = btn.parentElement.querySelector(".menupop");
+      const close = () => { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        root.querySelectorAll(".listbar .menupop").forEach(p => { if (p !== pop) p.hidden = true; });
+        pop.hidden = !pop.hidden; btn.setAttribute("aria-expanded", String(!pop.hidden));
+        if (!pop.hidden) document.addEventListener("click", close, { once: true });
+      };
+      pop.onclick = (e) => e.stopPropagation();
+      if (listView.reopen === idx) { listView.reopen = null; pop.hidden = false; btn.setAttribute("aria-expanded", "true"); document.addEventListener("click", close, { once: true }); }
+    });
+    root.querySelectorAll(".listbar [data-sort]").forEach(b => b.onclick = () => { listView.sort = b.dataset.sort; rerender(); });
+    // 絞り込みは続けて選べるように、選んだあともメニューを開いたままにする
+    root.querySelectorAll(".listbar [data-fkey]").forEach(b => b.onclick = () => {
+      const k = b.dataset.fkey, v = b.dataset.fval, cur = listView.filters[k] || [];
+      listView.filters[k] = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v];
+      listView.reopen = 1; rerender();
+    });
+    const fc = root.querySelector(".listbar [data-fclear]"); if (fc) fc.onclick = () => { listView.filters = {}; rerender(); };
   }
 
   // ---------- 本文（Notionのコンテンツエリア） ----------
@@ -1184,7 +1297,7 @@
         if (!u) return "";
         const e = videoEmbed(u);
         if (e && !DEMO) return `<div class="video"><iframe src="${esc(e)}" title="動画" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>${cap}`;
-        if (/\.(mp4|webm|mov)(\?|$)/i.test(u)) return `<div class="video"><video src="${esc(u)}" controls preload="metadata"></video></div>${cap}`;
+        if (/\.(mp4|webm|mov)(\?|$)/i.test(u) || /^blob:/.test(u)) return `<div class="video"><video src="${esc(u)}" controls preload="metadata"></video></div>${cap}`;
         return linkButton(u, "動画を見る", ICON.play) + cap;
       }
       case "file": case "pdf": case "audio":
@@ -1244,13 +1357,14 @@
     const imgs = (it.images || []).filter(i => safeUrl(i.url));
     shell(`<nav class="crumbs"><a href="#top">${esc(cfg.TITLE || "技術資料")}</a>${crumbs.map(c =>
           `<span class="sep">›</span><a href="#f-${esc(c.id)}">${esc(c.name)}</a>`).join("")}</nav>
-      <button class="back" data-back>${ICON.back}<span>戻る</span></button>
+      <div class="toprow"><button class="back" data-back>${ICON.back}<span>戻る</span></button>${modal ? "" : itemMenuHtml()}</div>
       <h1>${esc(it.name)}</h1>
       ${tags ? `<div class="props">${tags}</div>` : ""}
       ${it.description ? `<p class="desc" style="color:var(--ink)">${esc(it.description)}</p>` : ""}
       ${facts.length ? `<dl class="facts">${facts.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : ""}
       ${it.type === "video" && u && videoEmbed(u) && !DEMO
-        ? `<div class="body slim"><div class="video"><iframe src="${esc(videoEmbed(u))}" title="${esc(it.name)}" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div></div>` : ""}
+        ? `<div class="body slim"><div class="video"><iframe src="${esc(videoEmbed(u))}" title="${esc(it.name)}" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div></div>`
+        : it.type === "video" && /^blob:/.test(u) ? `<div class="body slim"><div class="video"><video src="${esc(u)}" controls preload="metadata"></video></div></div>` : ""}
       ${it.type === "doc" && previewUrl(u) && !DEMO
         ? `<div class="fpreview"><div class="fpl">中身の確認（見るだけです。書き換えるときはダウンロードしてください）</div>
             <iframe src="${esc(previewUrl(u))}" title="${esc(it.name)}の中身" loading="lazy"></iframe></div>` : ""}
@@ -1258,12 +1372,41 @@
       ${imgs.length ? `<div class="imgs">${imgs.map(i => `<img data-zoom src="${esc(i.url)}" alt="${esc(i.name)}" loading="lazy">`).join("")}</div>` : ""}
       ${it.body ? `<p class="desc" style="color:var(--ink)">${esc(it.body)}</p>` : ""}
       <div class="section">本文</div>
-      <div data-body></div>
-      <div class="editbar" style="gap:8px;flex-wrap:wrap"><button class="minibtn" data-move>${ICON.moveto}別のフォルダに移す</button><button class="minibtn" data-edit>${ICON.pen}この資料を編集する</button></div>`);
+      <div data-body></div>`);
     $app.querySelector("[data-back]").onclick = () => fid ? go(fid) : history.back();
     fillBody(id, $app.querySelector("[data-body]"), false);
-    $app.querySelector("[data-edit]").onclick = () => { location.hash = "e-" + id; };
-    $app.querySelector("[data-move]").onclick = () => { location.hash = "m-" + id; };
+    // 編集・移動・Notionで開くは右上のメニューにまとめる。ポップアップのときは上の帯の右（閉じるボタンの左）に置く
+    if (modal) {
+      const head = modal.el.querySelector(".mhead");
+      head.querySelectorAll(".menuwrap").forEach(x => x.remove());
+      head.querySelector(".mclose").insertAdjacentHTML("beforebegin", itemMenuHtml());
+      bindItemMenu(head, it);
+    } else bindItemMenu($app, it);
+  }
+
+  function itemMenuHtml(){
+    return `<div class="menuwrap"><button type="button" class="menubtn" data-menu aria-haspopup="true" aria-expanded="false" aria-label="メニュー" title="メニュー">${ICON.menu}</button>
+      <div class="menupop" role="menu" hidden>
+        <button type="button" role="menuitem" data-mi="edit">${ICON.pen}この資料を編集する</button>
+        <button type="button" role="menuitem" data-mi="move">${ICON.moveto}別のフォルダに移す</button>
+        <button type="button" role="menuitem" data-mi="notion">${ICON.notion}Notionのページを開く</button>
+      </div></div>`;
+  }
+  function bindItemMenu(root, it){
+    const wrap = root.querySelector(".menuwrap"); if (!wrap) return;
+    const btn = wrap.querySelector("[data-menu]"), pop = wrap.querySelector(".menupop");
+    const close = () => { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+    btn.onclick = (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute("aria-expanded", String(!pop.hidden)); };
+    pop.onclick = (e) => e.stopPropagation();
+    document.addEventListener("click", close, { once: true, capture: false });
+    pop.querySelector('[data-mi="edit"]').onclick = () => { close(); location.hash = "e-" + it.id; };
+    pop.querySelector('[data-mi="move"]').onclick = () => { close(); location.hash = "m-" + it.id; };
+    pop.querySelector('[data-mi="notion"]').onclick = () => {
+      close();
+      const u = it.notionUrl && /^https:\/\/(www\.|app\.)?notion\.(so|com)\//.test(it.notionUrl) ? it.notionUrl : "";
+      if (!u) return toast(DEMO ? "デモにはNotionのページがありません" : "Notionのページが見つかりませんでした");
+      window.open(u, "_blank", "noopener");
+    };
   }
 
   function viewSearch(q){
@@ -1470,7 +1613,7 @@
     const d = draft, it = d.item;
     const fields = (FIELDS[it.type] || []).map(([label, key, type, hint]) => {
       const input = fieldInput("data-prop", "f", key, type, d.props[key]);
-      return `<div class="field"><label for="f-${key}">${label}</label>${input}${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</div>`;
+      return `<div class="field"><label for="f-${key}">${label}</label>${input}${hint ? `<span class="hint">${esc(videoHint(it.type, key, hint))}</span>` : ""}${videoFieldHtml(it.type, key, "f", d)}</div>`;
     }).join("");
     const blocks = d.blocks.map((b, n) => `
       <div class="eblock${b.removed ? " removed" : ""}">
@@ -1483,6 +1626,7 @@
         <div class="ehead"><span>追加：${{ text:"文章", heading:"見出し", image:"写真", video:"動画" }[a.kind]}</span>
           <button type="button" class="minibtn danger" data-unadd="${n}">${ICON.trash}取り消す</button></div>
         ${a.kind === "image" ? `<img src="${esc(a.preview)}" alt=""><div class="field"><input id="a-cap-${n}" data-addcap="${n}" placeholder="写真の説明（なくてもOK）" value="${esc(a.caption || "")}" aria-label="写真の説明"></div>`
+          : a.kind === "video" && a.up ? upHtml(a.up)
           : a.kind === "video" ? `<div class="field"><input id="a-${n}" data-add="${n}" type="url" placeholder="https://drive.google.com/file/d/…" value="${esc(a.url || "")}" aria-label="動画のURL"><span class="hint">Googleドライブで「リンクを知っている全員」にした共有リンクを貼ってください</span></div>`
           : `<div class="field"><textarea id="a-${n}" data-add="${n}" aria-label="追加する${a.kind === "heading" ? "見出し" : "文章"}">${esc(a.text || "")}</textarea></div>`}
       </div>`).join("");
@@ -1498,8 +1642,11 @@
       <div class="addrow">
         <button type="button" data-addkind="text">${ICON.text}文章</button>
         <button type="button" data-addkind="heading">${ICON.heading}見出し</button>
-        <label for="add-photo">${ICON.image}写真<input id="add-photo" type="file" accept="image/*" data-photo></label>
-        <button type="button" data-addkind="video">${ICON.video}動画（ドライブ）</button>
+        <label for="add-cam">${ICON.camera}写真を撮る<input id="add-cam" type="file" accept="image/*" capture="environment" data-photo></label>
+        <label for="add-photo">${ICON.image}写真を選ぶ<input id="add-photo" type="file" accept="image/*" data-photo></label>
+        ${canVideo ? `<label for="add-vcam">${ICON.movie}動画を撮る<input id="add-vcam" type="file" accept="video/*" capture="environment" data-vfile></label>
+        <label for="add-vfile">${ICON.video}動画を選ぶ<input id="add-vfile" type="file" accept="video/*" data-vfile></label>` : ""}
+        <button type="button" data-addkind="video">${ICON.link}動画のリンク</button>
       </div>
       <div class="footbar">
         <button class="back" type="button" data-cancel>${ICON.back}<span>やめる</span></button>
@@ -1511,16 +1658,121 @@
     $app.querySelectorAll("[data-add]").forEach(el => el.oninput = () => { const a = d.adds[+el.dataset.add]; a.kind === "video" ? a.url = el.value : a.text = el.value; });
     $app.querySelectorAll("[data-addcap]").forEach(el => el.oninput = () => d.adds[+el.dataset.addcap].caption = el.value);
     $app.querySelectorAll("[data-toggle]").forEach(el => el.onclick = () => { const b = d.blocks[+el.dataset.toggle]; b.removed = !b.removed; renderEditor(); });
-    $app.querySelectorAll("[data-unadd]").forEach(el => el.onclick = () => { d.adds.splice(+el.dataset.unadd, 1); renderEditor(); });
+    $app.querySelectorAll("[data-unadd]").forEach(el => el.onclick = () => { const a = d.adds[+el.dataset.unadd]; if (a && a.up) a.up.cancel = true; d.adds.splice(+el.dataset.unadd, 1); renderEditor(); });
     $app.querySelectorAll("[data-addkind]").forEach(el => el.onclick = () => { d.adds.push({ kind: el.dataset.addkind, text:"", url:"" }); renderEditor(); });
-    $app.querySelector("[data-photo]").onchange = async (e) => {
+    $app.querySelectorAll("[data-photo]").forEach(inp => inp.onchange = async (e) => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       try { const img = await shrinkImage(f); d.adds.push({ kind:"image", ...img, caption:"" }); renderEditor(); }
       catch(ex){ toast("この写真は読み込めませんでした"); }
-    };
+    });
+    // 動画は選んだらすぐドライブに送りはじめる（送っているあいだも、ほかの所を直せる）
+    $app.querySelectorAll("[data-vfile]").forEach(inp => inp.onchange = (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const a = { kind:"video", url:"", up:{} };
+      d.adds.push(a);
+      startVideoUpload(f, a.up, () => { a.url = a.up.url || ""; if (draft === d && document.querySelector(`[data-up="${a.up.uid}"]`)) renderEditor(); });
+      renderEditor();
+    });
+    bindVideoField($app, "f", d, renderEditor);
     $app.querySelector("[data-cancel]").onclick = () => { draft = null; location.hash = doneHash(d.id); };
     $app.querySelector("[data-leave]").onclick = () => { const id = d.id; const back = doneHash(id); leaveEditMode(); location.hash = back; };
     $app.querySelector("[data-review]").onclick = () => renderReview();
+  }
+
+  // ---------- 動画のアップロード（会社ごと：Vercel に DRIVE_GAS_URL・DRIVE_GAS_SECRET があるときだけ出す） ----------
+  // 動画はその会社の Googleドライブに置き、「リンクを知っている全員」の共有リンクを Notion に入れる（今の再生のしくみのまま）
+  const canVideo = DEMO || !!cfg.VIDEO_UPLOAD;
+  const VMAX = 2 * 1024 * 1024 * 1024;
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  function videoType(f){
+    if (f.type && /^video\//.test(f.type)) return f.type;
+    const m = /\.(\w+)$/.exec(f.name || "");
+    return ({ mp4:"video/mp4", mov:"video/quicktime", m4v:"video/x-m4v", webm:"video/webm", "3gp":"video/3gpp" })[(m ? m[1] : "").toLowerCase()] || "";
+  }
+  const fmtMB = (n) => (n / 1024 / 1024).toFixed(n < 100 * 1024 * 1024 ? 1 : 0) + "MB";
+  async function vpost(json){
+    const res = await fetch(apiBase() + "/video", { method:"POST", headers: editHeaders({ "Content-Type":"application/json" }), body: JSON.stringify(json) });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401) { leaveEditMode(); throw Object.assign(new Error(j.error || "編集用パスコードが違います"), { fatal:true }); }
+    if (!res.ok) throw Object.assign(new Error(j.error || "動画を送れませんでした"), { status: res.status, fatal: res.status !== 500 });
+    return j;
+  }
+  // 4MBずつ送る。途中で切れたら、届いたところから送り直す
+  async function uploadVideo(file, onProgress, cancelled){
+    const type = videoType(file);
+    if (!type) throw new Error("動画のファイルを選んでください");
+    if (!file.size) throw new Error("動画が空です");
+    if (file.size > VMAX) throw new Error("動画が大きすぎます（2GBまで）");
+    if (DEMO) {
+      for (let i = 1; i <= 20; i++) { if (cancelled()) throw new Error("CANCEL"); await sleep(120); onProgress(i / 20); }
+      return { url: URL.createObjectURL(file), name: file.name };
+    }
+    const st = await vpost({ action:"start", name: file.name || "video.mp4", type, size: file.size });
+    const CH = st.chunk || 4 * 1024 * 1024;
+    let off = 0, fileId = null, fails = 0;
+    while (!fileId) {
+      if (cancelled()) throw new Error("CANCEL");
+      const end = Math.min(off + CH, file.size);
+      try {
+        const res = await fetch(apiBase() + "/video", { method:"POST",
+          headers: editHeaders({ "Content-Type":"application/octet-stream", "x-upload-url": st.uploadUrl, "x-range-start": String(off), "x-total": String(file.size) }),
+          body: file.slice(off, end) });
+        const j = await res.json().catch(() => ({}));
+        if (res.status === 401) { leaveEditMode(); throw Object.assign(new Error(j.error || "編集用パスコードが違います"), { fatal:true }); }
+        if (!res.ok) throw Object.assign(new Error(j.error || "動画を送れませんでした"), { fatal: !j.retry && res.status < 500 });
+        fails = 0;
+        if (j.done) fileId = j.fileId; else off = j.next;
+        onProgress(fileId ? 1 : off / file.size);
+      } catch(e) {
+        if (e.fatal || ++fails > 4) throw e;
+        await sleep(1500 * fails);
+        try { const s2 = await vpost({ action:"status", uploadUrl: st.uploadUrl, size: file.size }); if (s2.done) fileId = s2.fileId; else off = s2.next; }
+        catch(e2){ if (e2.status === 410) throw e2; }
+      }
+    }
+    const fin = await vpost({ action:"finish", fileId });
+    return { url: fin.url, name: fin.name || file.name };
+  }
+  // st：画面に出す状態（name, size, pct, status:"up"|"done"|"err", url, err, cancel）
+  function startVideoUpload(file, st, onDone){
+    Object.assign(st, { uid: "u" + Math.random().toString(36).slice(2, 9), name: file.name || "動画", size: file.size, pct: 0, status: "up", url: "", err: "", cancel: false });
+    uploadVideo(file, (p) => { st.pct = Math.round(p * 100); paintUp(st); }, () => st.cancel)
+      .then(r => { if (st.cancel) return; st.status = "done"; st.url = r.url; st.pct = 100; onDone(); })
+      .catch(e => { if (st.cancel) return; st.status = "err"; st.err = e.message; onDone(); });
+  }
+  function upHtml(st){
+    if (st.status === "done") return `<div class="upbox" data-up="${esc(st.uid)}"><div class="ok">${ICON.check} ドライブに上げました：${esc(st.name)}</div>
+      <span class="hint">保存すると、この動画がアプリで再生できます。上げた直後は、ドライブ側の準備で再生まで数分かかることがあります。</span></div>`;
+    if (st.status === "err") return `<div class="upbox" data-up="${esc(st.uid)}"><div class="ng">動画を送れませんでした：${esc(st.err)}</div></div>`;
+    return `<div class="upbox" data-up="${esc(st.uid)}"><div>${esc(st.name)}（${fmtMB(st.size)}）をドライブに送っています</div>
+      <div class="upbar"><i style="width:${st.pct}%"></i></div><span class="hint" data-upt>${st.pct}%　画面を閉じたり、ほかのアプリに切り替えたりしないでください</span></div>`;
+  }
+  function paintUp(st){
+    const el = document.querySelector(`[data-up="${st.uid}"]`); if (!el) return;
+    const bar = el.querySelector(".upbar i"), t = el.querySelector("[data-upt]");
+    if (bar) bar.style.width = st.pct + "%";
+    if (t) t.textContent = `${st.pct}%　画面を閉じたり、ほかのアプリに切り替えたりしないでください`;
+  }
+  // 作業説明動画の「動画URL」の下に、撮る・選ぶを出す。上がったら共有リンクを動画URLに入れる
+  const isVideoField = (kind, key) => kind === "video" && key === "url" && canVideo;
+  const videoHint = (kind, key, hint) => isVideoField(kind, key) ? "下のボタンで動画を撮るか選ぶと、ドライブに上げてリンクをここに入れます。共有リンクを貼ってもかまいません" : hint;
+  function videoFieldHtml(kind, key, idp, d){
+    if (!isVideoField(kind, key)) return "";
+    const busy = d.fup && d.fup.status === "up";
+    return `${d.fup ? upHtml(d.fup) : ""}${busy ? "" : `<div class="vpick">
+      <label for="${idp}-vcam">${ICON.movie}動画を撮る<input id="${idp}-vcam" type="file" accept="video/*" capture="environment" data-vfield></label>
+      <label for="${idp}-vfile">${ICON.video}動画を選ぶ<input id="${idp}-vfile" type="file" accept="video/*" data-vfield></label></div>`}`;
+  }
+  function bindVideoField(root, idp, d, rerender){
+    root.querySelectorAll("[data-vfield]").forEach(inp => inp.onchange = (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      d.fup = {};
+      startVideoUpload(f, d.fup, () => {
+        if (d.fup.status === "done") { d.props.url = d.fup.url; const el = document.getElementById(idp + "-url"); if (el) el.value = d.fup.url; }
+        if (document.querySelector(`[data-up="${d.fup.uid}"]`)) rerender();
+      });
+      rerender();
+    });
   }
 
   // 写真は長い辺1600pxまで縮めて、JPEGにして送る（4MBの上限に収める）
@@ -1569,10 +1821,16 @@
 
   function renderReview(){
     const d = draft, ch = collectChanges();
-    const bad = ch.append.find(a => a.kind === "video" && !/^https:\/\//i.test(a.url.trim()));
-    const badUrl = Object.entries(ch.props).find(([k, v]) => /URL/.test(k) && v && !/^https?:\/\//i.test(v));
+    // デモで上げた動画は、その場だけのアドレス（blob:）になる
+    const okDemo = (u) => DEMO && /^blob:/.test(u);
+    const bad = ch.append.find(a => a.kind === "video" && !/^https:\/\//i.test(a.url.trim()) && !okDemo(a.url.trim()));
+    const badUrl = Object.entries(ch.props).find(([k, v]) => /URL/.test(k) && v && !/^https?:\/\//i.test(v) && !okDemo(v));
     const badNum = "定価" in ch.props && ch.props["定価"] !== "" && !Number.isFinite(Number(String(ch.props["定価"]).replace(/[,，¥￥円\s]/g, "")));
-    const problem = bad ? "動画のURLは https:// から始まる形で入れてください。" : badUrl ? "URLは https:// から始まる形で入れてください。"
+    const sending = (d.fup && d.fup.status === "up") || d.adds.some(a => a.up && a.up.status === "up");
+    const upErr = d.adds.some(a => a.up && a.up.status === "err");
+    const problem = sending ? "動画を送っている途中です。送り終わってから保存してください（戻って直すを押すと進み具合が見られます）。"
+      : upErr ? "送れなかった動画があります。戻って取り消すか、選び直してください。"
+      : bad ? "動画のURLは https:// から始まる形で入れてください。" : badUrl ? "URLは https:// から始まる形で入れてください。"
       : badNum ? "定価は数字で入れてください。" : ("名前" in ch.props && !ch.props["名前"]) ? "名前を空にはできません。" : "";
     shell(`<div class="edit-on"><span>${ICON.pen} 編集モード：${esc(editAuth.name)} さん</span></div>
       <h1 style="margin-top:14px">変更の確認</h1>
@@ -1641,7 +1899,7 @@
     SAMPLE_PAGES[d.id] = blocks = blocks.filter(b => !ch.remove.includes(b.id));
     ch.append.forEach(a => blocks.push(
       a.kind === "image" ? { type:"image", url:a.preview, caption: a.caption ? [{ text:a.caption }] : [] }
-      : a.kind === "video" ? { type:"embed", url:a.url.trim(), caption:[] }
+      : a.kind === "video" ? { type: /^blob:/.test(a.url) ? "video" : "embed", url:a.url.trim(), caption:[] }
       : { type: a.kind === "heading" ? "heading_2" : "paragraph", text:[{ text:a.text.trim() }] }));
   }
 
@@ -1697,7 +1955,7 @@
       <div class="form">
         ${fields.map(([label, key, type, hint]) => {
           const input = fieldInput("data-nprop", "n", key, type, d.props[key], key === "name" ? " required" : "");
-          return `<div class="field"><label for="n-${key}">${label}${key === "name" ? "（必須）" : ""}</label>${input}${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</div>`;
+          return `<div class="field"><label for="n-${key}">${label}${key === "name" ? "（必須）" : ""}</label>${input}${hint ? `<span class="hint">${esc(videoHint(d.kind, key, hint))}</span>` : ""}${videoFieldHtml(d.kind, key, "n", d)}</div>`;
         }).join("")}
         ${MAKER_KINDS.includes(d.kind) ? `<div class="field"><label for="n-maker">メーカー</label>
           <select id="n-maker" data-maker><option value="">（選ばない）</option>${makers.map(m => `<option value="${esc(m.id)}"${m.id === d.makerId ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select></div>` : ""}
@@ -1710,12 +1968,14 @@
       <div class="err" data-err style="text-align:right"></div>`);
     $app.querySelectorAll("[data-nprop]").forEach(el => el.oninput = el.onchange = () => d.props[el.dataset.nprop] = el.value);
     const ms = $app.querySelector("[data-maker]"); if (ms) ms.onchange = () => d.makerId = ms.value;
+    bindVideoField($app, "n", d, () => { if (newDraft === d && d.kind) renderNewForm(f, back); });
     $app.querySelector("[data-back2]").onclick = () => { if (f) { d.kind = null; viewNew(d.key); } else { newDraft = null; location.hash = back; } };
     $app.querySelector("[data-review]").onclick = () => {
+      if (d.fup && d.fup.status === "up") { $app.querySelector("[data-err]").textContent = "動画を送っている途中です。終わってから確認してください。"; return; }
       const err = $app.querySelector("[data-err]");
       if (!String(d.props.name || "").trim()) { err.textContent = "名前を入れてください。"; return; }
       const urlKey = fields.find(x => x[2] === "url");
-      if (urlKey && d.props[urlKey[1]] && !/^https?:\/\//i.test(d.props[urlKey[1]].trim())) { err.textContent = "URLは https:// から始まる形で入れてください。"; return; }
+      if (urlKey && d.props[urlKey[1]] && !/^https?:\/\//i.test(d.props[urlKey[1]].trim()) && !(DEMO && /^blob:/.test(d.props[urlKey[1]]))) { err.textContent = "URLは https:// から始まる形で入れてください。"; return; }
       if (d.props.price && !Number.isFinite(Number(String(d.props.price).replace(/[,，¥￥円\s]/g, "")))) { err.textContent = "定価は数字で入れてください。"; return; }
       renderNewReview(f, back, fields);
     };

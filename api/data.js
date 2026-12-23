@@ -110,6 +110,7 @@ async function loadAll() {
       order: num(p["表示順"]),
       icon: icon(page),
       notionUrl: page.url,
+      edited: page.last_edited_time || "", // 並べ替え（更新が新しい順）に使う
     };
   };
 
