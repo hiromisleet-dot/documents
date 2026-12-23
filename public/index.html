@@ -370,6 +370,9 @@
     color:var(--ink);font:inherit;font-size:15px;cursor:pointer;text-align:left;white-space:nowrap}
   .menupop button:hover{background:var(--bg)}
   .menupop button svg{width:18px;height:18px;color:var(--sub)}
+  .menupop button.danger,.menupop button.danger svg{color:var(--accent)}
+  .menupop hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+  .btn.danger{background:var(--accent);color:#fff}
   .toprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
   /* 一覧の上の右横：並べ替えと絞り込み */
   .listbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 -4px}
@@ -1390,6 +1393,8 @@
         <button type="button" role="menuitem" data-mi="edit">${ICON.pen}この資料を編集する</button>
         <button type="button" role="menuitem" data-mi="move">${ICON.moveto}別のフォルダに移す</button>
         <button type="button" role="menuitem" data-mi="notion">${ICON.notion}Notionのページを開く</button>
+        <hr>
+        <button type="button" role="menuitem" class="danger" data-mi="trash">${ICON.trash}この資料を削除する</button>
       </div></div>`;
   }
   function bindItemMenu(root, it){
@@ -1401,6 +1406,7 @@
     document.addEventListener("click", close, { once: true, capture: false });
     pop.querySelector('[data-mi="edit"]').onclick = () => { close(); location.hash = "e-" + it.id; };
     pop.querySelector('[data-mi="move"]').onclick = () => { close(); location.hash = "m-" + it.id; };
+    pop.querySelector('[data-mi="trash"]').onclick = () => { close(); location.hash = "d-" + it.id; };
     pop.querySelector('[data-mi="notion"]').onclick = () => {
       close();
       const u = it.notionUrl && /^https:\/\/(www\.|app\.)?notion\.(so|com)\//.test(it.notionUrl) ? it.notionUrl : "";
@@ -1464,6 +1470,7 @@
       const fromDetail = prev === "#i-" + m[1];
       const b = behind(m[1]); const back = fromDetail ? "i-" + m[1] : b; openModal("編集", back); return viewEdit(m[1]); }
     else if ((m = h.match(/^#n-([\w-]+)$/))) { const back = m[1] === "top" ? (viewFolder(null), "top") : behind(m[1]); window.scrollTo(0, 0); openModal("新しく追加", back); return viewNew(m[1]); }
+    else if ((m = h.match(/^#d-([\w-]+)$/))) { const fromDetail = prev === "#i-" + m[1]; const b = behind(m[1]); const back = fromDetail ? "i-" + m[1] : b; openModal("削除", back); return viewTrash(m[1]); }
     else if ((m = h.match(/^#m-([\w-]+)$/))) { const fromDetail = prev === "#i-" + m[1]; const b = behind(m[1]); const back = fromDetail ? "i-" + m[1] : b; openModal("別のフォルダへ移す", back); return viewMove(m[1]); }
     else if (h === "#search" && searchQ) { lastView = "search"; viewSearch(searchQ); }
     else { lastView = "top"; viewFolder(null); }
@@ -2035,6 +2042,49 @@
       url:(p.url || "").trim(), note:(p.note || "").trim(), description:(p.description || "").trim(), partNo:(p.partNo || "").trim(),
       price: p.price ? Number(String(p.price).replace(/[^\d.]/g, "")) : null, revised:p.revised || "", body:(p.body || "").trim(), person:(p.person || "").trim(), address:(p.address || "").trim(), phone:(p.phone || "").trim(), email:(p.email || "").trim(), mark:p.mark || "", images:[], files:[] });
     return id;
+  }
+
+  // ---------- 資料を削除する ----------
+  // Notionのゴミ箱に入れる（Notionのゴミ箱から戻せる）。確認画面を通し、誰が消したかをコメントに残す
+  function viewTrash(id){
+    const it = data.items.find(x => x.id === id);
+    if (!it) return go(null);
+    const back = modal ? modal.closeHash : "i-" + id;
+    if (!editAuth) return viewUnlock(null, () => viewTrash(id), back);
+    const where = (it.folderIds || []).map(fid => pathTo(fid).map(p => p.name).join(" › ")).filter(Boolean).join("、") || "（フォルダなし）";
+    shell(`<div class="edit-on"><span>${ICON.pen} 編集モード：${esc(editAuth.name)} さん</span></div>
+      <h1 style="margin-top:14px">この資料を削除しますか？</h1>
+      <dl class="facts"><dt>種類</dt><dd>${esc(ITEM_LABEL[it.type] || "資料")}</dd><dt>名前</dt><dd>${esc(it.name)}</dd><dt>場所</dt><dd>${esc(where)}</dd></dl>
+      <p class="desc" style="color:var(--ink)">アプリの一覧から消えます。Notionのページはゴミ箱に入るので、まちがえたときはNotionのゴミ箱から元に戻せます（ゴミ箱に入れて30日たつと、Notionが消します）。削除した人と日時はページのコメントに残ります。</p>
+      ${it.type === "video" && /drive\.google\.com/.test(it.url || "") ? '<p class="hint" style="font-size:13px;color:var(--sub)">ドライブの動画ファイルは消しません。</p>' : ""}
+      <div class="footbar">
+        <button class="back" type="button" data-cancel>${ICON.back}<span>やめる</span></button>
+        <button class="btn big danger" type="button" data-trash>${ICON.trash}削除する</button>
+      </div>
+      <div class="err" data-err style="text-align:right"></div>`);
+    $app.querySelector("[data-cancel]").onclick = () => { location.hash = back; };
+    const btn = $app.querySelector("[data-trash]");
+    btn.onclick = async () => {
+      const err = $app.querySelector("[data-err]");
+      btn.disabled = true; btn.textContent = "削除しています…";
+      try {
+        if (DEMO) data.items = data.items.filter(x => x.id !== id);
+        else {
+          const res = await fetch(apiBase() + "/edit", { method:"POST", headers: editHeaders({ "Content-Type":"application/json" }), body: JSON.stringify({ editor: editAuth.name, trash: { pageId: id } }) });
+          const j = await res.json().catch(() => ({}));
+          if (res.status === 401) { leaveEditMode(); throw new Error(j.error || "編集用パスコードが違います"); }
+          if (!res.ok) throw new Error(j.error || "削除できませんでした");
+          await load(true);
+        }
+        delete pageCache[id];
+        const fid = (it.folderIds || []).find(x => folderMap()[x]);
+        location.hash = fid ? "f-" + fid : "top";
+        toast("削除しました");
+      } catch(ex){
+        err.textContent = ex.message;
+        btn.disabled = false; btn.innerHTML = ICON.trash + "もう一度削除する";
+      }
+    };
   }
 
   // ---------- 別のフォルダに移す ----------

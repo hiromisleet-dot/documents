@@ -6,6 +6,7 @@
 //   prepare: true, pageId               // 編集を始めるとき：今の値と「指紋」を返す
 //   create: { kind, folderId, makerId, props, order }  // 新しいページを作る（フォルダや資料）
 //   move: { pageId, fromFolderId, toFolderId }          // 資料やフォルダを別のフォルダに移す
+//   trash: { pageId }                    // 資料を削除する（Notionのゴミ箱に入れる。30日はNotionから戻せる）
 //   baseVersion                         // 編集を始めたときの指紋（保存時に必須）
 //   pageId, editor,                     // どのページを、誰が
 //   props:  { "定価": 8000, ... },      // 書き換える列（EDITABLE にあるものだけ）
@@ -111,6 +112,7 @@ module.exports = async (req, res) => {
   if (!editor) return res.status(400).json({ error: "編集する人の名前を入れてください" });
   if (body.create) return createPage(body.create, editor, res);
   if (body.move) return movePage(body.move, editor, res);
+  if (body.trash) return trashPage(body.trash, editor, res);
 
   if (!/^[0-9a-f]{32}$/.test(pageId)) return res.status(400).json({ error: "ページIDの形が正しくありません" });
   const props = body.props || {};
@@ -304,5 +306,31 @@ async function movePage(mv, editor, res) {
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: "移せませんでした。時間をおいてもう一度お試しください" });
+  }
+}
+
+
+// ---------- 資料を削除する ----------
+// Notionのゴミ箱に入れるだけ（消えきらない）。Notionのゴミ箱から戻せる。フォルダはここでは消さない
+const TRASHABLE = ["video", "part", "price", "doc", "partner"];
+async function trashPage(t, editor, res) {
+  try {
+    const pageId = plainId(t.pageId);
+    if (!/^[0-9a-f]{32}$/.test(pageId)) return res.status(400).json({ error: "削除するページの指定が正しくありません" });
+    const { page, kind } = await pageKind(pageId);
+    if (!kind || !TRASHABLE.includes(kind)) return res.status(403).json({ error: "このページはアプリから削除できません" });
+    if (page.in_trash || page.archived) return res.status(200).json({ ok: true, already: true });
+
+    // 先に記録を残してから、ゴミ箱に入れる（ゴミ箱のページにはコメントを足せないため）
+    const when = new Date().toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" });
+    try {
+      await notion("comments", { method: "POST", body: { parent: { page_id: pageId }, rich_text: toRich(`【アプリから削除】${editor}（${when}）\nNotionのゴミ箱に入れました。ゴミ箱から元に戻せます。`) } });
+    } catch (e) { console.error("comment failed", e.message); }
+    await notion(`pages/${pageId}`, { method: "PATCH", body: { in_trash: true } });
+    return res.status(200).json({ ok: true });
+  } catch (e) {
+    console.error(e);
+    if (e.userMessage) return res.status(400).json({ error: e.userMessage });
+    return res.status(500).json({ error: "削除できませんでした。時間をおいてもう一度お試しください" });
   }
 }
